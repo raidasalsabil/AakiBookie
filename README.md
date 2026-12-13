@@ -14,7 +14,7 @@ The product plan keeps 15 guided levels and freestyle free for everyone, then of
 | **Team** | `[Britto]` |
 | **Members** | `[Raida Salsabil Sarwar, East Delta University & Fardin Tajwar Chowdhury, East Delta University]` |
 | **Live mockup** | `https://aakibookie.vercel.app/` |
-| **Pitch deck (PDF)** | `[Google Drive link: anyone with the link can view]` |
+| **Pitch deck (PDF)** | `https://drive.google.com/file/d/1CG_MNd3DVhXK3IhdX3zVGGVs4Q_zefLZ/view?usp=sharing` |
 | **Video pitch** | `[YouTube link, 3 min max]` |
 
 
