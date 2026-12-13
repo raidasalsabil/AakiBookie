@@ -11,6 +11,7 @@ The product plan keeps 15 guided levels and freestyle free for everyone, then of
 > This repository holds the **Round 1 static frontend mockup and documentation only**
 
 |---|---|
+<<<<<<< HEAD
 | **Team** | `[Britto]` |
 | **Members** | `[Raida Salsabil Sarwar, East Delta University & Fardin Tajwar Chowdhury, East Delta University]` |
 | **Live mockup** | `https://aakibookie.vercel.app/` |
@@ -18,6 +19,13 @@ The product plan keeps 15 guided levels and freestyle free for everyone, then of
 | **Video pitch** | `[YouTube link, 3 min max]` |
 
 
+=======
+**Team** Britto`
+**Members** Raida Salsabil Sarwar, East Delta University & Fardin Tajwar Chowdhury, East Delta University
+**Live mockup** https://aakibookie.vercel.app/
+**Pitch deck (PDF)** https://drive.google.com/file/d/1CG_MNd3DVhXK3IhdX3zVGGVs4Q_zefLZ/view
+**Video pitch** https://www.youtube.com/watch?v=56aP_mTgDw8
+>>>>>>> 6bf1868944018f0efd9efd444a6fd376a38f09c5
 
 ## The problem
 
