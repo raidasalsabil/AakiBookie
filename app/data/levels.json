@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "course": "first-steps",
+  "levels": [
+    {
+      "id": "L1-horizontal", "type": "dots", "title": "Horizontal line",
+      "intro": "Let's make your first line. Slide your finger slowly. When you feel a buzz and hear a boop, you found a dot.",
+      "start_hint": "The first dot is on the left side of the screen, in the middle.",
+      "explain": "A horizontal line goes from left to right, like the horizon. Find the first dot, then follow the dots to the right.",
+      "points": [[0.15,0.5],[0.38,0.5],[0.62,0.5],[0.85,0.5]],
+      "closed": false, "tolerance": 0.07,
+      "done": "Amazing! You made a straight line!"
+    },
+    {
+      "id": "L2-vertical", "type": "dots", "title": "Vertical line",
+      "intro": "Now a line that goes down. Find the dot at the top, then follow the dots down.",
+      "start_hint": "The first dot is at the top of the screen, in the middle.",
+      "explain": "A vertical line goes straight up and down, like a tall tree trunk.",
+      "points": [[0.5,0.15],[0.5,0.38],[0.5,0.62],[0.5,0.85]],
+      "closed": false, "tolerance": 0.07,
+      "done": "Wonderful! You made a vertical line!"
+    },
+    {
+      "id": "L3-diagonal", "type": "dots", "title": "Diagonal line",
+      "intro": "This line goes up at a slant. Start at the bottom left and slide up to the right.",
+      "start_hint": "The first dot is in the bottom left corner.",
+      "explain": "A diagonal line slants, like a slide at the playground.",
+      "points": [[0.15,0.85],[0.38,0.62],[0.62,0.38],[0.85,0.15]],
+      "closed": false, "tolerance": 0.07,
+      "done": "Great job! You made a diagonal line!"
+    },
+    {
+      "id": "L4-triangle", "type": "dots", "title": "Triangle",
+      "intro": "Let's draw a triangle. It has three corners and three straight sides. Follow the dots all the way around.",
+      "start_hint": "The first dot is at the top, in the middle.",
+      "explain": "A triangle has three corners. We start at the top, go down to the right, across to the left, and back up.",
+      "points": [[0.5,0.15],[0.675,0.475],[0.85,0.8],[0.5,0.8],[0.15,0.8],[0.325,0.475]],
+      "closed": true, "tolerance": 0.07,
+      "done": "Fantastic! You drew a triangle!"
+    },
+    {
+      "id": "L5-square", "type": "dots", "title": "Square",
+      "intro": "Time for a square. Four corners, four equal sides. Follow the dots around.",
+      "start_hint": "The first dot is in the top left corner.",
+      "explain": "A square has four corners. We go right, then down, then left, then back up.",
+      "points": [[0.2,0.2],[0.5,0.2],[0.8,0.2],[0.8,0.5],[0.8,0.8],[0.5,0.8],[0.2,0.8],[0.2,0.5]],
+      "closed": true, "tolerance": 0.07,
+      "done": "Super! You drew a square!"
+    },
+    {
+      "id": "L6-circle", "type": "dots", "title": "Circle",
+      "intro": "Now a circle. We follow dots in a curve, all the way around.",
+      "start_hint": "The first dot is at the top, in the middle.",
+      "explain": "A circle has no corners. Keep curving to the right, all the way around, until you are back at the top.",
+      "circle": { "cx": 0.5, "cy": 0.5, "r": 0.3, "n": 12, "startAngle": -90 },
+      "closed": true, "tolerance": 0.06,
+      "done": "Brilliant! You drew a circle!"
+    }
+  ]
+}
