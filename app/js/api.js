@@ -37,14 +37,14 @@ function mergeProgress(local, remoteRows) {
 
 // ---- Supabase implementation ----------------------------------------------------------
 let sbPromise = null;
-function sb() {
+export function sb() {
   if (!sbPromise) {
     sbPromise = import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').then(({ createClient }) =>
       createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } }));
   }
   return sbPromise;
 }
-const must = ({ data, error }) => { if (error) throw error; return data; };
+export const must = ({ data, error }) => { if (error) throw error; return data; };
 
 const supabaseApi = {
   async getUser() {

@@ -1,9 +1,9 @@
 // Service worker: makes the app load offline. Bump VERSION whenever you change files in CORE.
-const VERSION = 'aaki-v1';
+const VERSION = 'aaki-v2';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
   'js/main.js', 'js/ui.js', 'js/state.js', 'js/config.js', 'js/api.js', 'js/audio.js', 'js/voice.js',
-  'js/engine.js', 'js/lessons.js', 'js/script.js', 'js/screens.js', 'js/levelScreen.js', 'js/offlineQueue.js',
+  'js/engine.js', 'js/lessons.js', 'js/script.js', 'js/screens.js', 'js/levelScreen.js', 'js/offlineQueue.js', 'js/teacher.js', 'js/classApi.js',
   'data/levels.json', 'audio/manifest.json', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname);
