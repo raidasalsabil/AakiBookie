@@ -50,3 +50,22 @@ export function classify(text = '') {
   for (const it of INTENTS) if (it.words.some((w) => t.includes(w))) return it.id;
   return 'unknown';
 }
+export const speechSupported = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+// Free, built into Chrome/Edge. Listens once (up to 6 seconds) and returns the text.
+export function listenOnce(language = 'en') {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  rec.lang = language === 'bn' ? 'bn-BD' : 'en-US';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  const text = new Promise((resolve, reject) => {
+    let heard = '';
+    rec.onresult = (e) => { heard = e.results[0][0].transcript; };
+    rec.onerror = (e) => (e.error === 'no-speech' || e.error === 'aborted' ? resolve('') : reject(new Error(e.error)));
+    rec.onend = () => resolve(heard);
+  });
+  rec.start();
+  setTimeout(() => { try { rec.stop(); } catch { /* already stopped */ } }, 6000);
+  return { stop: () => { try { rec.stop(); } catch { /* already stopped */ } }, text };
+}
