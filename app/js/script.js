@@ -2,6 +2,12 @@
 // When your voice actor records a line, add the file name to audio/manifest.json under the same key.
 // To add Bangla later, turn a line into { en: '...', bn: '...' } and update T() below.
 export const LINES = {
+  goPrev: "Going to the previous level.",
+  goNext: "Going to the next level.",
+  goHome: "Going back to all levels.",
+  restart: "Okay, let's start again.",
+  noPrev: "This is the first level.",
+  noNext: "Finish this level first to unlock the next one.",
   greet: "Hi, I'm Aaki! I'll help you draw with your ears and your fingers.",
   askWho: "Who is here today? A parent, a teacher, or a child with a class code?",
   termsIntro: "Parents, please read this before we start. You can allow the microphone, or use buttons only.",

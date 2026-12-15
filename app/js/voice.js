@@ -36,6 +36,10 @@ export function blobToBase64(blob) {
 // Keyword matcher (English + a few Bangla words; have a Bangla speaker review these).
 // To use an LLM later, replace classify() with a call that returns one of these ids.
 const INTENTS = [
+  { id: 'prevLevel', words: ['previous level', 'last level', 'go back', 'previous', 'আগের'] },
+  { id: 'nextLevel', words: ['next level', 'skip', 'next', 'পরের'] },
+  { id: 'restart', words: ['start over', 'restart', 'try again', 'from the start'] },
+  { id: 'home', words: ['all levels', 'level list', 'main menu', 'menu', 'home', 'levels', 'হোম'] },
   { id: 'stop', words: ['stop', 'no more', "don't want", 'dont want', 'quit', 'finish', 'থামো', 'বন্ধ', 'আর না'] },
   { id: 'dontUnderstand', words: ["don't understand", 'dont understand', 'explain', 'help', 'বুঝিনি', 'বুঝতে পারছি না', 'সাহায্য'] },
   { id: 'repeat', words: ['again', 'repeat', 'say that', 'আবার'] },
