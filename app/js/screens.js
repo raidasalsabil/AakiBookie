@@ -8,6 +8,7 @@ import { requestMic } from './voice.js';
 import { levelScreen } from './levelScreen.js';
 import { TERMS_VERSION } from './config.js';
 import { teacherStart } from './teacher.js';
+import { drawingsScreen } from './replay.js';
 import { classApi, friendly } from './classApi.js';
 
 const say = (key, ...a) => speak(T(key, ...a), { key });
@@ -237,6 +238,7 @@ function parentMenu() {
       onSubmit: async (settings) => { state.child = await api.updateChild(c.id, { settings }); applySettings(settings); parentMenu(); },
       onBack: parentMenu,
     })),
+    bigButton('🎞 My drawings', () => drawingsScreen(c, parentMenu)),
     isConfigured ? bigButton('🏫 Join a class', joinClassScreen) : null,
     bigButton('🔄 Switch child', () => { state.children.length > 1 ? chooseChild() : profileScreen(); }),
     bigButton(`🗑 Delete ${c.nickname}'s data`, async () => {

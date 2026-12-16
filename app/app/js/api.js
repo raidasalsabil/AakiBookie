@@ -111,6 +111,14 @@ const supabaseApi = {
   },
 };
 
+function saveDemoDrawing(p) {
+  if (!p.strokes || !p.strokes.length) return;
+  const key = `aaki.demo.drawings.${p.childId}`;
+  const all = ls(key, []);
+  all.unshift({ id: crypto.randomUUID(), level_id: p.levelId, created_at: new Date().toISOString(), duration_ms: p.durationMs, strokes: p.strokes });
+  lsSet(key, all.slice(0, 8));                       // keep it small
+}
+
 // ---- Demo-mode implementation (no backend) ---------------------------------------------
 const demoApi = {
   async getUser() { return { id: 'demo', email: 'demo@local' }; },
@@ -150,7 +158,7 @@ export const api = {
   // Saves locally first (so the next level unlocks instantly), then tries the server, else queues.
   async saveResult(p) {
     bumpLocalProgress(p);
-    if (!isConfigured) return { queued: false };
+    if (!isConfigured) { saveDemoDrawing(p); return { queued: false }; }
     try { await impl.pushResult(p); return { queued: false }; }
     catch { await enqueue({ type: 'result', payload: p }); return { queued: true }; }
   },

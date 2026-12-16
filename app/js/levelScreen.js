@@ -6,6 +6,7 @@ import { listenOnce, speechSupported, classify } from './voice.js';
 import { T } from './script.js';
 import { api } from './api.js';
 import { state } from './state.js';
+import { replayScreen } from './replay.js';
 
 export function levelScreen({ level, onExit, onNext }) {
   const guide = new PathGuide(level.points, { tolerance: level.tolerance, closed: level.closed });
@@ -143,6 +144,11 @@ export function levelScreen({ level, onExit, onNext }) {
     const next = state.levels[idx + 1];
     mount(h('div', { class: 'center' }, aaki(), h('h1', {}, msg),
       next ? bigButton('Next level', () => onNext(next), 'primary') : null,
+           bigButton('▶ Watch my drawing', () => replayScreen({
+        title: level.title, level, filename: `${state.child.nickname}-${level.id}`,
+        strokes: strokes.filter((s) => s.length).map((s) => s.map((p) => [p.x, p.y, p.t])),
+        onBack: () => showEnd(msg),
+      })),
       bigButton('Play again', () => onNext(level)),
       bigButton('All levels', onExit)));
   }

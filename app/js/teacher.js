@@ -4,6 +4,7 @@ import { api, isConfigured } from './api.js';
 import { classApi, friendly } from './classApi.js';
 import { state } from './state.js';
 import { stopSpeaking } from './audio.js';
+import { drawingsScreen } from './replay.js';
 
 const EMOJI = { star: '⭐', tiger: '🐯', fish: '🐠', rocket: '🚀', rainbow: '🌈', turtle: '🐢' };
 const field = (label, id, input) => h('div', { class: 'field' }, h('label', { for: id }, label), input);
@@ -114,6 +115,9 @@ async function classScreen(t, cls, onBack) {
         h('td', {}, `${EMOJI[r.avatar] || '⭐'} ${r.nickname}`),
         h('td', {}, `${r.done} / ${total}`),
         h('td', {}, h('button', {
+          class: 'btn small', type: 'button', 'aria-label': `Watch ${r.nickname}'s drawings`,
+          onClick: () => drawingsScreen({ id: r.childId, nickname: r.nickname }, again),
+        }, '▶ Watch'), ' ', h('button', {
           class: 'btn small ghost', type: 'button', 'aria-label': `Remove ${r.nickname} from class`,
           onClick: async () => {
             if (!confirm(`Remove ${r.nickname} from ${cls.name}? Their drawings stay with their family.`)) return;
