@@ -76,3 +76,33 @@ input[type=date]{font:inherit;font-size:20px;min-height:56px;padding:8px 14px;bo
 /* Time-lapse */
 .replay{display:flex;flex-direction:column;align-items:center;gap:12px}
 .scrub{width:min(94vw,640px);height:32px;accent-color:var(--pink)}
+
+#loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  background: var(--cream);
+  text-align: center;
+}
+
+#loading-screen[hidden] {
+  display: none;
+}
+
+#loading-screen video {
+  display: block;
+  width: min(80vw, 420px);
+  max-height: 65vh;
+  object-fit: contain;
+}
+
+#loading-screen p {
+  margin: 0;
+  font-weight: 700;
+}
