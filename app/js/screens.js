@@ -1,5 +1,5 @@
 // The app flow: Aaki greets -> who is here -> terms + mic -> sign in -> child profile -> settings -> levels.
-import { h, mount, bigButton, aaki, announce } from './ui.js';
+import { h, mount, bigButton, aaki, announce, withLoading, busyClick } from './ui.js';
 import { api, isConfigured } from './api.js';
 import { state } from './state.js';
 import { T } from './script.js';
@@ -23,7 +23,7 @@ export async function start() {
     const user = await api.getUser();
     if (user) {
       state.user = user;
-      state.children = await api.listChildren();
+      state.children = await withLoading('Signing you in…', () => api.listChildren());
       if (state.children.length) return chooseChild();          // returning user: skip greeting + terms
     }
   } catch (e) { console.warn('start check failed', e); }
@@ -104,7 +104,7 @@ function authScreen() {
     h('div', { class: 'field' }, h('label', { for: 'email' }, 'Email'), email),
     h('div', { class: 'field' }, h('label', { for: 'pw' }, 'Password'), pw),
     msg,
-    h('div', { class: 'row' }, bigButton('Sign in', () => run('in'), 'primary'), bigButton('Create account', () => run('up'))),
+    h('div', { class: 'row' }, bigButton('Sign in', busyClick(() => run('in'), 'Signing in…'), 'primary'), bigButton('Create account', busyClick(() => run('up'), 'Creating…'))),
     back(terms)));
   say('authPrompt');
 }
@@ -162,10 +162,10 @@ function settingsScreen({ initial, submitLabel, onSubmit, onBack }) {
     sel('lang', 'Aaki speaks', [['en', 'English'], ['bn', 'Bangla (needs recorded clips)']], s.language),
     msg,
     h('div', { class: 'row' }, back(onBack),
-      bigButton(submitLabel, async () => {
+      bigButton(submitLabel, busyClick(async () => {
         const settings = { voice: voice.checked, speechRate: Number(get('rate')), vibration: get('vib'), feedback: get('fb'), language: get('lang'), volume: 1 };
         try { await onSubmit(settings); } catch (e) { msg.textContent = e.message || 'Could not save.'; }
-      }, 'primary'))));
+      }, 'Saving…'), 'primary'))));
   say('settingsPrompt');
 }
 
@@ -180,8 +180,10 @@ function chooseChild() {
 async function selectChild(child) {
   state.child = child;
   applySettings(child.settings);
-  state.progress = await api.getProgress(child.id);
-  state.homework = await classApi.homework(child.id).catch(() => []);   // offline or no class: just none
+  await withLoading(`Getting ${child.nickname}'s levels ready…`, async () => {
+    state.progress = await api.getProgress(child.id);
+    state.homework = await classApi.homework(child.id).catch(() => []);   // offline or no class: just none
+  });
   levelSelect();
 }
 
@@ -241,14 +243,14 @@ function parentMenu() {
     bigButton('🎞 My drawings', () => drawingsScreen(c, parentMenu)),
     isConfigured ? bigButton('🏫 Join a class', joinClassScreen) : null,
     bigButton('🔄 Switch child', () => { state.children.length > 1 ? chooseChild() : profileScreen(); }),
-    bigButton(`🗑 Delete ${c.nickname}'s data`, async () => {
+    bigButton(`🗑 Delete ${c.nickname}'s data`, busyClick(async () => {
       if (!confirm(`Delete ${c.nickname} and all progress and drawings? This cannot be undone.`)) return;
       await api.deleteChild(c.id);
       state.children = state.children.filter((k) => k.id !== c.id);
       state.child = null;
       announce('Deleted');
       state.children.length ? chooseChild() : profileScreen();
-    }, 'danger'),
+    }, 'Deleting…'), 'danger'),
     isConfigured ? bigButton('Sign out', async () => { await api.signOut(); state.user = null; state.children = []; state.child = null; greeting(); }, 'ghost') : null,
     back(levelSelect)));
 }
@@ -262,7 +264,7 @@ function childCodeScreen() {
   mount(h('div', { class: 'page' }, h('h1', {}, 'Join your class'),
     field('Class code', 'code', code), field('Your nickname (no real names needed)', 'cnick', nick), msg,
     h('div', { class: 'row' }, back(who),
-      bigButton('Join', async () => {
+      bigButton('Join', busyClick(async () => {
         msg.textContent = '';
         if (!code.value.trim() || !nick.value.trim()) { msg.textContent = 'Enter the class code and a nickname.'; return; }
         let child = null;
@@ -281,7 +283,7 @@ function childCodeScreen() {
             ? 'Joining with a code needs anonymous sign-ins turned on. Ask a parent to join from the Parent corner.'
             : friendly(e);
         }
-      }, 'primary'))));
+      }, 'Joining…'), 'primary'))));
 }
 
 // ---- classes: a parent joins from the Parent corner ---------------------------------------------------------------
@@ -296,12 +298,12 @@ async function joinClassScreen() {
       : h('p', {}, 'Not in a class yet.'),
     field('Class code', 'jcode', code), msg,
     h('div', { class: 'row' }, back(parentMenu),
-      bigButton('Join class', async () => {
+      bigButton('Join class', busyClick(async () => {
         try {
           const r = await classApi.joinClass(code.value, state.child.id);
           state.homework = await classApi.homework(state.child.id).catch(() => []);
           announce(`Joined ${r.name}`);
           joinClassScreen();
         } catch (e) { msg.textContent = friendly(e); }
-      }, 'primary'))));
+      }, 'Joining…'), 'primary'))));
 }

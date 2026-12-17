@@ -8,11 +8,12 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" as="image" href="assets/logo-loop.webp">
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body class="splash">
   <div id="banner" hidden></div>
-  <main id="app"></main>
+  <main id="app"><div class="center loading"><picture class="logo" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="assets/logo-still.webp"><img src="assets/logo-loop.webp" alt="" draggable="false"></picture><h1>Loading…</h1><div class="dots" aria-hidden="true"><span></span><span></span><span></span></div></div></main>
   <div id="announcer" class="sr-only" aria-live="polite"></div>
   <script type="module" src="js/main.js"></script>
 </body>

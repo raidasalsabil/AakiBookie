@@ -1,5 +1,5 @@
 // Time-lapse player + the "My drawings" list.
-import { h, mount, bigButton, aaki } from './ui.js';
+import { h, mount, bigButton, aaki, loadingScreen } from './ui.js';
 import { state } from './state.js';
 import { drawingApi } from './drawingApi.js';
 import { friendly } from './classApi.js';
@@ -61,7 +61,7 @@ export function replayScreen({ title, level, strokes, onBack, filename = 'aakibo
 
 // A child's saved drawings, newest first. Works for a parent (own child) and a teacher (class roster).
 export async function drawingsScreen(child, onBack) {
-  mount(h('div', { class: 'center' }, aaki(), h('h1', {}, 'Loading…')));
+  loadingScreen('Loading drawings…');
   let rows;
   try { rows = await drawingApi.list(child.id); }
   catch (e) {
@@ -74,7 +74,7 @@ export async function drawingsScreen(child, onBack) {
     return h('button', {
       class: 'level-card', type: 'button', 'aria-label': `${title}, ${new Date(r.created_at).toLocaleString()}. Watch time-lapse`,
       onClick: async () => {
-        mount(h('div', { class: 'center' }, aaki(), h('h1', {}, 'Loading…')));
+        loadingScreen('Opening the drawing…');
         try {
           const d = await drawingApi.get(child.id, r.id);
           replayScreen({

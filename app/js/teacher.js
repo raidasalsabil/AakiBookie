@@ -1,5 +1,5 @@
 // Teacher screens: sign in, set up, dashboard, class page (roster, homework, seats).
-import { h, mount, bigButton, aaki } from './ui.js';
+import { h, mount, bigButton, aaki, loadingScreen, busyClick } from './ui.js';
 import { api, isConfigured } from './api.js';
 import { classApi, friendly } from './classApi.js';
 import { state } from './state.js';
@@ -9,7 +9,7 @@ import { drawingsScreen } from './replay.js';
 const EMOJI = { star: '⭐', tiger: '🐯', fish: '🐠', rocket: '🚀', rainbow: '🌈', turtle: '🐢' };
 const field = (label, id, input) => h('div', { class: 'field' }, h('label', { for: id }, label), input);
 const back = (fn, label = '← Back') => bigButton(label, fn, 'ghost');
-const loading = () => mount(h('div', { class: 'center' }, aaki(), h('h1', {}, 'Loading…')));
+const loading = (message = 'Loading…') => loadingScreen(message);
 const fail = (e, retry) => mount(h('div', { class: 'page' }, h('h1', {}, 'Something went wrong'),
   h('p', { class: 'msg', role: 'alert' }, friendly(e)), bigButton('Try again', retry, 'primary')));
 
@@ -43,7 +43,7 @@ function teacherAuth(onBack) {
   };
   mount(h('div', { class: 'page' }, h('h1', {}, 'Teacher sign in'),
     field('Email', 'temail', email), field('Password', 'tpw', pw), msg,
-    h('div', { class: 'row' }, bigButton('Sign in', () => run('in'), 'primary'), bigButton('Create account', () => run('up'))),
+    h('div', { class: 'row' }, bigButton('Sign in', busyClick(() => run('in'), 'Signing in…'), 'primary'), bigButton('Create account', busyClick(() => run('up'), 'Creating…'))),
     back(onBack)));
 }
 
@@ -54,11 +54,11 @@ function teacherSetup(onBack) {
     h('p', {}, 'Your account includes 50 student seats.'),
     field('Your name (shown on your dashboard)', 'tname', name), msg,
     h('div', { class: 'row' }, back(onBack),
-      bigButton('Continue', async () => {
+      bigButton('Continue', busyClick(async () => {
         if (!name.value.trim()) { msg.textContent = 'Please enter your name.'; return; }
         try { const t = await classApi.createTeacher(name.value.trim()); dashboard(t, onBack); }
         catch (e) { msg.textContent = friendly(e); }
-      }, 'primary'))));
+      }, 'Saving…'), 'primary'))));
 }
 
 const seatCard = (used, limit) =>
@@ -84,11 +84,11 @@ async function dashboard(t, onBack) {
           h('span', { class: 'num' }, '🏫'), h('span', { class: 'ttl' }, c.name), h('span', { class: 'tag' }, c.join_code))))
       : h('p', {}, 'No classes yet. Create your first one below.'),
     h('div', { class: 'card' }, h('h2', {}, 'New class'), field('Class name', 'cname', cname), msg,
-      bigButton('Create class', async () => {
+      bigButton('Create class', busyClick(async () => {
         if (!cname.value.trim()) { msg.textContent = 'Please enter a class name.'; return; }
         try { const c = await classApi.createClass(cname.value.trim()); classScreen(t, c, onBack); }
         catch (e) { msg.textContent = friendly(e); }
-      }, 'primary')),
+      }, 'Creating…'), 'primary')),
     h('div', { class: 'row' },
       bigButton('Sign out', async () => { await api.signOut(); state.user = null; onBack(); }, 'ghost'),
       back(onBack, '← Home'))));
@@ -154,7 +154,7 @@ async function classScreen(t, cls, onBack) {
     h('div', { class: 'card' }, h('h2', {}, `Students (${roster.length})`), rosterEl),
     h('div', { class: 'card' }, h('h2', {}, 'Homework'), hwList,
       field('Level', 'hwlevel', levelSel), field('Title (optional)', 'hwtitle', title), field('Due date (optional)', 'hwdue', due),
-      bigButton('Assign homework', async () => {
+      bigButton('Assign homework', busyClick(async () => {
         const lvl = state.levels.find((l) => l.id === levelSel.value);
         try {
           await classApi.createAssignment({
@@ -164,7 +164,7 @@ async function classScreen(t, cls, onBack) {
           });
           again();
         } catch (e) { msg.textContent = friendly(e); }
-      }, 'primary')),
+      }, 'Assigning…'), 'primary')),
     msg,
     h('div', { class: 'row' },
       bigButton('🗑 Delete class', async () => {

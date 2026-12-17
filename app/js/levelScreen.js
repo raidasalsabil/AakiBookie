@@ -1,5 +1,5 @@
 // The dot-to-dot drawing screen: finger tracking, haptic guidance, voice, saving.
-import { h, mount, bigButton, aaki, announce } from './ui.js';
+import { h, mount, bigButton, aaki, announce, withCorner } from './ui.js';
 import { PathGuide } from './engine.js';
 import { speak, stopSpeaking, vibrate, tone, PATTERNS, getSettings, applySettings } from './audio.js';
 import { listenOnce, speechSupported, classify } from './voice.js';
@@ -116,7 +116,7 @@ export function levelScreen({ level, onExit, onNext }) {
       durationMs: Math.round(performance.now() - t0),
     };
     if (!completed && !payload.strokes.length) return { queued: false };
-    const res = await api.saveResult(payload);
+   const res = await withCorner('Saving…', () => api.saveResult(payload));
     state.progress = await api.getProgress(state.child.id);
     return res;
   }

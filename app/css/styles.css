@@ -76,3 +76,38 @@ input[type=date]{font:inherit;font-size:20px;min-height:56px;padding:8px 14px;bo
 /* Time-lapse */
 .replay{display:flex;flex-direction:column;align-items:center;gap:12px}
 .scrub{width:min(94vw,640px);height:32px;accent-color:var(--pink)}
+
+/* Loading screen */
+.center.loading{gap:18px;padding-top:12vh}
+.dots{display:flex;justify-content:center;gap:12px;height:26px}
+.dots span{width:16px;height:16px;border-radius:50%;border:3px solid var(--navy);animation:dot 1s ease-in-out infinite}
+.dots span:nth-child(1){background:var(--pink)}
+.dots span:nth-child(2){background:var(--yellow);animation-delay:.15s}
+.dots span:nth-child(3){background:var(--blue);animation-delay:.3s}
+@keyframes dot{0%,80%,100%{transform:translateY(0);opacity:.6}40%{transform:translateY(-10px);opacity:1}}
+.loading-msg{min-height:1.4em;margin:0;color:var(--body);font-weight:600}
+.btn[aria-busy=true]{opacity:.7;cursor:progress}
+@media (prefers-reduced-motion:reduce){.dots span{animation:none}}
+
+/* Logo + yellow "splash" background (big loading page and title screen) */
+.logo{display:block}
+.logo img{display:block;width:100%;height:auto;-webkit-user-drag:none;user-select:none}
+.center.loading .logo{width:min(280px,62vw)}
+.center .logo{width:min(280px,62vw)}
+body.splash{background:var(--yellow)}
+body.splash::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(circle at 12% 16%, rgba(255,253,248,.45) 0 64px, transparent 65px),
+    radial-gradient(circle at 90% 12%, rgba(214,51,108,.16) 0 88px, transparent 89px),
+    radial-gradient(circle at 8% 88%, rgba(255,253,248,.35) 0 78px, transparent 79px),
+    radial-gradient(circle at 92% 86%, rgba(232,116,28,.22) 0 104px, transparent 105px)}
+
+/* Small corner loader: top-left, never blocks taps */
+#corner-loader{position:fixed;z-index:50;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 10px);
+  display:flex;align-items:center;gap:8px;padding:3px 16px 3px 4px;background:var(--yellow);border:3px solid var(--navy);border-radius:999px;
+  box-shadow:0 4px 0 var(--navy);pointer-events:none;opacity:0;transform:translateY(-8px);transition:opacity .18s,transform .18s}
+#corner-loader.on{opacity:1;transform:none}
+#corner-loader .logo{width:46px;height:46px;flex:none}
+#corner-loader .lbl{font-weight:700;font-size:15px;color:var(--navy);white-space:nowrap}
+.splash #corner-loader{display:none}
+@media (prefers-reduced-motion:reduce){#corner-loader{transition:none}}

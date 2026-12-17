@@ -1,7 +1,8 @@
 // One place for all backend calls. If config.js is not filled in, the app runs in DEMO MODE
 // (everything saved on this device only), so you can test the flow before Supabase is ready.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, TERMS_VERSION } from './config.js';
-import { enqueue, drain } from './offlineQueue.js';
+import { enqueue, drain, allQueued } from './offlineQueue.js';
+import { withCorner } from './ui.js';
 import { blobToBase64 } from './voice.js';
 
 export const isConfigured = SUPABASE_URL.startsWith('https://') && !SUPABASE_ANON_KEY.startsWith('PASTE');
@@ -166,5 +167,6 @@ export const api = {
 
 export async function syncQueue() {
   if (!isConfigured || !navigator.onLine) return 0;
-  return drain(async (item) => { if (item.type === 'result') await impl.pushResult(item.payload); });
+  if (!(await allQueued().catch(() => [])).length) return 0;
+  return withCorner('Syncing…', () => drain(async (item) => { if (item.type === 'result') await impl.pushResult(item.payload); }));
 }
