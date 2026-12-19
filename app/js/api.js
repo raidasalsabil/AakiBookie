@@ -165,8 +165,20 @@ export const api = {
   },
 };
 
+// Saves (or updates) a freestyle drawing. Safe to call twice: the id makes it an upsert.
+export async function pushArtwork(p) {
+  const c = await sb();
+  must(await c.from('artworks').upsert({
+    id: p.id, child_id: p.childId, title: p.title, doc: p.doc, thumb: p.thumb,
+    duration_ms: p.durationMs ?? null, updated_at: new Date().toISOString(),
+  }));
+}
+
 export async function syncQueue() {
   if (!isConfigured || !navigator.onLine) return 0;
   if (!(await allQueued().catch(() => [])).length) return 0;
-  return withCorner('Syncing…', () => drain(async (item) => { if (item.type === 'result') await impl.pushResult(item.payload); }));
+  return withCorner('Syncing…', () => drain(async (item) => {
+    if (item.type === 'result') await impl.pushResult(item.payload);
+    else if (item.type === 'artwork') await pushArtwork(item.payload);
+  }));
 }

@@ -9,6 +9,7 @@ import { levelScreen } from './levelScreen.js';
 import { TERMS_VERSION } from './config.js';
 import { teacherStart } from './teacher.js';
 import { drawingsScreen } from './replay.js';
+import { freestyleScreen } from './freestyle.js';
 import { classApi, friendly } from './classApi.js';
 
 const say = (key, ...a) => speak(T(key, ...a), { key });
@@ -208,7 +209,12 @@ function levelSelect() {
         return h('button', { class: 'btn hw', type: 'button', onClick: () => playLevel(lvl) }, `📚 ${a.title}${due}`);
       }))
     : null;
+  const freestyleBtn = h('button', {
+    class: 'freestyle-btn', type: 'button', 'aria-label': 'Freestyle drawing. Draw anything with colours and brushes.',
+    onClick: () => freestyleScreen({ onExit: levelSelect }),
+  }, h('span', { class: 'fs-ico' }, '🎨'), h('span', {}, h('strong', {}, 'Freestyle'), h('small', {}, 'Draw anything')));
   mount(h('div', { class: 'page' },
+    h('div', { class: 'toprow' }, freestyleBtn),
     h('h1', {}, `${avatarEmoji(state.child.avatar)} Hi ${state.child.nickname}!`),
     hw,
     h('div', { class: 'levels' }, cards),

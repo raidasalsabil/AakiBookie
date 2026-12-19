@@ -41,3 +41,25 @@ export function drawFrame(ctx, w, h, tl, pos, level) {
     if (drawn === 1) { ctx.beginPath(); ctx.arc(seg[0].x * w, seg[0].y * h, w * 0.007, 0, Math.PI * 2); ctx.fill(); }
   }
 }
+
+// ---- Freestyle (many kinds of actions) -----------------------------------------------------------------
+// ops = [{type:'stroke', pts:[[x,y,t],...]}, {type:'fill', t}, {type:'addLayer', t}, ...] in the order they happened.
+// Returns each op with its re-timed moment(s) (long pauses trimmed to maxGap ms) and the total length.
+export function buildOpTimeline(ops, maxGap = 400) {
+  const items = [];
+  let comp = 0, prev = null;
+  const step = (raw) => {
+    if (prev !== null) comp += Math.min(Math.max(raw - prev, 0), maxGap);
+    prev = raw;
+    return comp;
+  };
+  for (const op of ops || []) {
+    if (op.type === 'stroke') {
+      if (!op.pts || !op.pts.length) continue;
+      items.push({ op, ts: op.pts.map((p) => step(p[2])) });
+    } else {
+      items.push({ op, ts: step(typeof op.t === 'number' ? op.t : (prev ?? 0)) });
+    }
+  }
+  return { items, duration: comp };
+}

@@ -4,6 +4,8 @@ import { state } from './state.js';
 import { drawingApi } from './drawingApi.js';
 import { friendly } from './classApi.js';
 import { buildTimeline, drawFrame } from './timeline.js';
+import { artApi } from './artApi.js';
+import { artReplayScreen, artCard } from './artReplay.js';
 
 export function replayScreen({ title, level, strokes, onBack, filename = 'aakibookie-drawing' }) {
   const tl = buildTimeline(strokes);
@@ -88,8 +90,23 @@ export async function drawingsScreen(child, onBack) {
       },
     }, h('span', { class: 'num' }, '🎞'), h('span', { class: 'ttl' }, title), h('span', { class: 'tag' }, new Date(r.created_at).toLocaleDateString()));
   });
+  let arts = [];
+  try { arts = await artApi.list(child.id); } catch { /* freestyle art is optional here */ }
+  const openArt = async (a) => {
+    loadingScreen('Opening the drawing…');
+    try {
+      const d = await artApi.get(child.id, a.id);
+      artReplayScreen({ title: d.title, doc: d.doc, filename: `${child.nickname}-${d.title}`, onBack: () => drawingsScreen(child, onBack) });
+    } catch (e) {
+      mount(h('div', { class: 'page' }, h('h1', {}, 'Could not open that drawing'),
+        h('p', { class: 'msg', role: 'alert' }, friendly(e)), bigButton('Back', () => drawingsScreen(child, onBack), 'primary')));
+    }
+  };
   mount(h('div', { class: 'page' }, h('h1', {}, `${child.nickname}'s drawings`),
-    rows.length ? h('div', { class: 'levels' }, cards) : h('p', {}, 'No drawings saved yet. Finish a level and it will appear here.'),
-    rows.length >= 30 ? h('p', {}, 'Showing the latest 30.') : null,
+    rows.length ? h('div', { class: 'levels' }, cards) : null,
+    arts.length ? h('h2', {}, '🎨 Freestyle art') : null,
+    arts.length ? h('div', { class: 'art-grid' }, arts.map((a) => artCard(a, () => openArt(a)))) : null,
+    !rows.length && !arts.length ? h('p', {}, 'No drawings saved yet. Finish a level or draw in Freestyle and it will appear here.') : null,
+    rows.length >= 30 ? h('p', {}, 'Showing the latest 30 level drawings.') : null,
     bigButton('← Back', onBack, 'ghost')));
 }
