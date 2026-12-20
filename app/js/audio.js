@@ -39,6 +39,42 @@ export function tone(freq = 660, dur = 0.12, type = 'sine') {
   } catch { /* ignore */ }
 }
 
+// Continuous proximity sound for the guided levels. Nodes are released on lift.
+let guideTone = null;
+export function startGuideTone() {
+  if (guideTone || !ctx || settings.feedback === 'vibration' || settings.volume <= 0) return;
+  try {
+    const gain = ctx.createGain(), trem = ctx.createGain(), wobble = ctx.createGain();
+    gain.gain.value = 0; trem.gain.value = 1; wobble.gain.value = 0;
+    const osc = ctx.createOscillator(), lfo = ctx.createOscillator();
+    osc.type = 'triangle'; osc.frequency.value = 380; lfo.frequency.value = 5;
+    osc.connect(trem); trem.connect(gain); gain.connect(ctx.destination);
+    lfo.connect(wobble); wobble.connect(trem.gain);
+    osc.start(); lfo.start();
+    guideTone = { gain, trem, wobble, osc, lfo };
+  } catch { /* Web Audio may be unavailable. */ }
+}
+export function updateGuideTone(error) {
+  if (!guideTone || !ctx) return;
+  const t = ctx.currentTime, g = guideTone;
+  const off = Math.max(0, Math.min(1, error));
+  if (!off) {
+    g.gain.gain.cancelScheduledValues(t);
+    g.gain.gain.setValueAtTime(0, t);
+    return;
+  }
+  g.gain.gain.setTargetAtTime(0.14 * settings.volume * Math.sqrt(off), t, 0.035);
+  g.osc.frequency.setTargetAtTime(180 + 420 * off, t, 0.05);
+  g.lfo.frequency.setTargetAtTime(2 + 16 * off, t, 0.05);
+  g.wobble.gain.setTargetAtTime(0.55 * off, t, 0.05);
+  g.trem.gain.setTargetAtTime(1 - 0.5 * off, t, 0.05);
+}
+export function stopGuideTone() {
+  if (!guideTone) return;
+  const g = guideTone; guideTone = null;
+  try { g.osc.stop(); g.lfo.stop(); g.gain.disconnect(); g.trem.disconnect(); g.wobble.disconnect(); } catch { /* already stopped */ }
+}
+
 // ---- speech ----------------------------------------------------------------
 let manifest = {};
 let currentClip = null;

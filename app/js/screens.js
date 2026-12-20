@@ -1,5 +1,4 @@
 // The app flow: Aaki greets -> who is here -> terms + mic -> sign in -> child profile -> settings -> levels.
-import { drawingApi } from './drawingApi.js';
 import { h, mount, bigButton, aaki, announce, withLoading, busyClick } from './ui.js';
 import { api, isConfigured } from './api.js';
 import { state } from './state.js';
@@ -11,6 +10,7 @@ import { TERMS_VERSION } from './config.js';
 import { teacherStart } from './teacher.js';
 import { drawingsScreen } from './replay.js';
 import { freestyleScreen } from './freestyle.js';
+import { coursePage } from './course/coursePage.js';
 import { classApi, friendly } from './classApi.js';
 
 const say = (key, ...a) => speak(T(key, ...a), { key });
@@ -66,6 +66,7 @@ function terms() {
       h('li', {}, h('strong', {}, 'We save: '), "your child's nickname, settings, level progress, and the lines they draw (for the time-lapse)."),
       h('li', {}, h('strong', {}, "We don't save voice recordings. "), 'When you tap the microphone, a short clip is sent to Google to turn it into text. We do not store the audio.'),
       h('li', {}, h('strong', {}, 'Who sees it: '), "you, the parent. A teacher sees progress and drawings only if your child joins their class."),
+      h('li', {}, h('strong', {}, 'Picture Adventures: '), "answers Aaki asks (like who to draw) are saved with the picture. Only you can see them, not teachers."),
       h('li', {}, h('strong', {}, 'You can delete '), "your child's data at any time from the Parent corner.")),
     h('div', { class: 'row' },
       bigButton('🎤 Allow microphone', async () => {
@@ -161,11 +162,12 @@ function settingsScreen({ initial, submitLabel, onSubmit, onBack }) {
     sel('rate', 'Speech speed', [[0.8, 'Slow'], [1, 'Normal'], [1.2, 'Fast']], s.speechRate),
     sel('vib', 'Vibration strength', [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], s.vibration),
     sel('fb', 'Feedback type', [['both', 'Sound and vibration'], ['audio', 'Sound only'], ['vibration', 'Vibration only']], s.feedback),
+    sel('tutor', 'Aaki in drawing adventures', [['chatty', 'Chatty: comments as I draw'], ['calm', 'Calm: only when I ask']], s.tutor || 'chatty'),
     sel('lang', 'Aaki speaks', [['en', 'English'], ['bn', 'Bangla (needs recorded clips)']], s.language),
     msg,
     h('div', { class: 'row' }, back(onBack),
       bigButton(submitLabel, busyClick(async () => {
-        const settings = { voice: voice.checked, speechRate: Number(get('rate')), vibration: get('vib'), feedback: get('fb'), language: get('lang'), volume: 1 };
+        const settings = { voice: voice.checked, speechRate: Number(get('rate')), vibration: get('vib'), feedback: get('fb'), language: get('lang'), tutor: get('tutor'), volume: 1 };
         try { await onSubmit(settings); } catch (e) { msg.textContent = e.message || 'Could not save.'; }
       }, 'Saving…'), 'primary'))));
   say('settingsPrompt');
@@ -199,9 +201,19 @@ function levelSelect() {
     const label = done ? 'Done ✓' : open ? 'Play' : 'Locked';
     return h('button', {
       class: 'level-card' + (done ? ' done' : '') + (open ? '' : ' locked'), type: 'button', disabled: !open,
-      'aria-label': `Level ${i + 1}: ${l.title}. ${label}`, onClick: () => playLevel(l),
-    }, h('span', { class: 'num' }, i + 1), h('span', { class: 'ttl' }, l.title), h('span', { class: 'tag' }, label));
+      'aria-label': `Level ${l.levelNumber || i + 1}: ${l.title}. ${label}`, onClick: () => playLevel(l),
+    }, h('span', { class: 'num' }, l.levelNumber ? i - state.levels.findIndex((x) => x.levelNumber === l.levelNumber) + 1 : i + 1),
+    h('span', { class: 'ttl' }, l.title), h('span', { class: 'tag' }, label));
   });
+  const groups = [];
+  state.levels.forEach((l, i) => {
+    const number = l.levelNumber || i + 1;
+    let group = groups.find((g) => g.number === number);
+    if (!group) { group = { number, title: l.groupTitle || l.title, cards: [] }; groups.push(group); }
+    group.cards.push(cards[i]);
+  });
+  const levelGroups = groups.map((g) => h('section', { class: 'level-group' },
+    h('h2', {}, `Level ${g.number} · ${g.title}`), h('div', { class: 'levels' }, g.cards)));
   const hw = homework.length
     ? h('section', { class: 'homework', 'aria-label': 'Homework' }, h('h2', {}, 'Homework'),
       homework.map((a) => {
@@ -214,11 +226,15 @@ function levelSelect() {
     class: 'freestyle-btn', type: 'button', 'aria-label': 'Freestyle drawing. Draw anything with colours and brushes.',
     onClick: () => freestyleScreen({ onExit: levelSelect }),
   }, h('span', { class: 'fs-ico' }, '🎨'), h('span', {}, h('strong', {}, 'Freestyle'), h('small', {}, 'Draw anything')));
+  const coursesBtn = h('button', {
+    class: 'freestyle-btn courses-btn', type: 'button', 'aria-label': 'Courses. Picture Adventures with Aaki.',
+    onClick: () => coursePage({ onExit: levelSelect }),
+  }, h('span', { class: 'fs-ico' }, '📚'), h('span', {}, h('strong', {}, 'Courses'), h('small', {}, 'Picture Adventures')));
   mount(h('div', { class: 'page' },
-    h('div', { class: 'toprow' }, freestyleBtn),
+    h('div', { class: 'toprow' }, freestyleBtn, coursesBtn),
     h('h1', {}, `${avatarEmoji(state.child.avatar)} Hi ${state.child.nickname}!`),
     hw,
-    h('div', { class: 'levels' }, cards),
+    h('div', { class: 'level-groups' }, levelGroups),
     h('div', { class: 'row' }, bigButton('Parent corner', parentGate, 'ghost'))));
   say('levelSelect', state.child.nickname);
 }
@@ -248,11 +264,6 @@ function parentMenu() {
       onBack: parentMenu,
     })),
     bigButton('🎞 My drawings', () => drawingsScreen(c, parentMenu)),
-        bigButton('🧹 Clear drawing history', busyClick(async () => {
-      if (!confirm(`Delete all of ${c.nickname}'s level drawings? Completed levels stay completed. This cannot be undone.`)) return;
-      await drawingApi.clear(c.id);
-      announce('Drawing history cleared');
-    }, 'Clearing…'), 'danger'),
     isConfigured ? bigButton('🏫 Join a class', joinClassScreen) : null,
     bigButton('🔄 Switch child', () => { state.children.length > 1 ? chooseChild() : profileScreen(); }),
     bigButton(`🗑 Delete ${c.nickname}'s data`, busyClick(async () => {

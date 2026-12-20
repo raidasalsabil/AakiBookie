@@ -1,5 +1,4 @@
 // Time-lapse player + the "My drawings" list.
-import { progressScreen } from './progressScreen.js';
 import { h, mount, bigButton, aaki, loadingScreen } from './ui.js';
 import { state } from './state.js';
 import { drawingApi } from './drawingApi.js';
@@ -109,6 +108,5 @@ export async function drawingsScreen(child, onBack) {
     arts.length ? h('div', { class: 'art-grid' }, arts.map((a) => artCard(a, () => openArt(a)))) : null,
     !rows.length && !arts.length ? h('p', {}, 'No drawings saved yet. Finish a level or draw in Freestyle and it will appear here.') : null,
     rows.length >= 30 ? h('p', {}, 'Showing the latest 30 level drawings.') : null,
-    bigButton('📈 Progress', () => progressScreen(child, () => drawingsScreen(child, onBack))),
     bigButton('← Back', onBack, 'ghost')));
 }

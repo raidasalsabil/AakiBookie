@@ -116,7 +116,7 @@ function saveDemoDrawing(p) {
   if (!p.strokes || !p.strokes.length) return;
   const key = `aaki.demo.drawings.${p.childId}`;
   const all = ls(key, []);
-  all.unshift({ id: crypto.randomUUID(), level_id: p.levelId, created_at: new Date().toISOString(), duration_ms: p.durationMs, strokes: p.strokes, completed: p.completed });
+  all.unshift({ id: crypto.randomUUID(), level_id: p.levelId, created_at: new Date().toISOString(), duration_ms: p.durationMs, strokes: p.strokes });
   lsSet(key, all.slice(0, 8));                       // keep it small
 }
 
@@ -174,11 +174,22 @@ export async function pushArtwork(p) {
   }));
 }
 
+// Saves (or updates) a paid-course drawing. The id makes it safe to send twice.
+export async function pushCourseArtwork(p) {
+  const c = await sb();
+  must(await c.from('course_artworks').upsert({
+    id: p.id, child_id: p.childId, course_id: p.courseId, scenario_id: p.scenarioId, title: p.title, status: p.status,
+    doc: p.doc, meta: p.meta || {}, thumb: p.thumb, duration_ms: p.durationMs ?? null,
+    updated_at: new Date().toISOString(), completed_at: p.status === 'completed' ? new Date().toISOString() : null,
+  }));
+}
+
 export async function syncQueue() {
   if (!isConfigured || !navigator.onLine) return 0;
   if (!(await allQueued().catch(() => [])).length) return 0;
   return withCorner('Syncing…', () => drain(async (item) => {
     if (item.type === 'result') await impl.pushResult(item.payload);
     else if (item.type === 'artwork') await pushArtwork(item.payload);
+    else if (item.type === 'courseArtwork') await pushCourseArtwork(item.payload);
   }));
 }
