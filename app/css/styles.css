@@ -143,6 +143,7 @@ body.splash::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:
 .art-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .art-card{display:flex;flex-direction:column;gap:6px;padding:8px;font:inherit;color:var(--navy);background:var(--card);border:3px solid var(--navy);border-radius:18px;box-shadow:0 5px 0 var(--navy);cursor:pointer;text-align:center}
 .art-card img,.art-big{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#fff;border:2px solid #E9E4DB}
+.art-card canvas{width:100%;aspect-ratio:1;border-radius:12px;background:#fff;border:2px solid #E9E4DB}
 .art-ph{display:grid;place-items:center;aspect-ratio:1;font-size:48px;background:var(--p-yellow);border-radius:12px}
 .art-title{font-weight:700;font-size:15px}
 .art-big{max-width:360px;align-self:center}
