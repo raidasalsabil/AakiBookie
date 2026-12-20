@@ -1,4 +1,4 @@
-import { h, mount, bigButton, aaki } from './ui.js';
+import { h, mount, bigButton, logo, setSplash, loadingScreen } from './ui.js';
 import { loadLevels } from './lessons.js';
 import { loadAudioManifest, unlockAudio } from './audio.js';
 import { isConfigured, syncQueue } from './api.js';
@@ -11,9 +11,10 @@ if (!isConfigured) { banner.hidden = false; banner.textContent = 'Demo mode: pro
 window.addEventListener('online', () => syncQueue());
 
 async function boot() {
-  mount(h('div', { class: 'center' }, aaki(), h('h1', {}, 'Loading…')));
+  loadingScreen('Waking up Aaki…');
   await Promise.all([loadLevels(), loadAudioManifest()]);
-  mount(h('div', { class: 'center' }, aaki(), h('h1', {}, 'AakiBookie'),
+  mount(h('div', { class: 'center' }, logo(), h('h1', {}, 'AakiBookie'),
     bigButton('Tap to begin', async () => { unlockAudio(); syncQueue(); await start(); }, 'primary')));
+  setSplash(true);                                   // title screen uses the yellow app colour too
 }
 boot().catch((err) => mount(h('div', { class: 'center' }, h('h1', {}, 'Something went wrong'), h('pre', {}, String(err)))));

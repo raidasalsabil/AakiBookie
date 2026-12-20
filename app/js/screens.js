@@ -1,5 +1,5 @@
 // The app flow: Aaki greets -> who is here -> terms + mic -> sign in -> child profile -> settings -> levels.
-import { h, mount, bigButton, aaki, announce } from './ui.js';
+import { h, mount, bigButton, aaki, announce, withLoading, busyClick } from './ui.js';
 import { api, isConfigured } from './api.js';
 import { state } from './state.js';
 import { T } from './script.js';
@@ -7,11 +7,16 @@ import { speak, applySettings, DEFAULT_SETTINGS, stopSpeaking } from './audio.js
 import { requestMic } from './voice.js';
 import { levelScreen } from './levelScreen.js';
 import { TERMS_VERSION } from './config.js';
+import { teacherStart } from './teacher.js';
+import { drawingsScreen } from './replay.js';
+import { freestyleScreen } from './freestyle.js';
+import { classApi, friendly } from './classApi.js';
 
 const say = (key, ...a) => speak(T(key, ...a), { key });
 const AVATARS = [['star', '⭐'], ['tiger', '🐯'], ['fish', '🐠'], ['rocket', '🚀'], ['rainbow', '🌈'], ['turtle', '🐢']];
 const avatarEmoji = (id) => (AVATARS.find((a) => a[0] === id) || AVATARS[0])[1];
 const back = (fn) => bigButton('← Back', fn, 'ghost');
+const field = (label, id, input) => h('div', { class: 'field' }, h('label', { for: id }, label), input);
 
 // ---- entry point (called after "Tap to begin") --------------------------------------------------
 export async function start() {
@@ -19,7 +24,7 @@ export async function start() {
     const user = await api.getUser();
     if (user) {
       state.user = user;
-      state.children = await api.listChildren();
+      state.children = await withLoading('Signing you in…', () => api.listChildren());
       if (state.children.length) return chooseChild();          // returning user: skip greeting + terms
     }
   } catch (e) { console.warn('start check failed', e); }
@@ -36,8 +41,8 @@ function greeting() {
 function who() {
   mount(h('div', { class: 'center' }, aaki(), h('h1', {}, 'Who is here today?'),
     bigButton('👨‍👩‍👧 Parent', terms, 'primary'),
-    bigButton('🧑‍🏫 Teacher', () => comingSoon('Teacher dashboard')),
-    bigButton('🧒 Child with a class code', () => comingSoon('Class codes')),
+    bigButton('🧑‍🏫 Teacher', () => teacherStart(who)),
+    bigButton('🧒 Child with a class code', childCodeScreen),
     back(greeting)));
   say('askWho');
 }
@@ -59,7 +64,7 @@ function terms() {
     h('ul', { class: 'terms' },
       h('li', {}, h('strong', {}, 'We save: '), "your child's nickname, settings, level progress, and the lines they draw (for the time-lapse)."),
       h('li', {}, h('strong', {}, "We don't save voice recordings. "), 'When you tap the microphone, a short clip is sent to Google to turn it into text. We do not store the audio.'),
-      h('li', {}, h('strong', {}, 'Who sees it: '), "you, the parent. A teacher only sees progress if you join their class."),
+      h('li', {}, h('strong', {}, 'Who sees it: '), "you, the parent. A teacher sees progress and drawings only if your child joins their class."),
       h('li', {}, h('strong', {}, 'You can delete '), "your child's data at any time from the Parent corner.")),
     h('div', { class: 'row' },
       bigButton('🎤 Allow microphone', async () => {
@@ -100,7 +105,7 @@ function authScreen() {
     h('div', { class: 'field' }, h('label', { for: 'email' }, 'Email'), email),
     h('div', { class: 'field' }, h('label', { for: 'pw' }, 'Password'), pw),
     msg,
-    h('div', { class: 'row' }, bigButton('Sign in', () => run('in'), 'primary'), bigButton('Create account', () => run('up'))),
+    h('div', { class: 'row' }, bigButton('Sign in', busyClick(() => run('in'), 'Signing in…'), 'primary'), bigButton('Create account', busyClick(() => run('up'), 'Creating…'))),
     back(terms)));
   say('authPrompt');
 }
@@ -158,10 +163,10 @@ function settingsScreen({ initial, submitLabel, onSubmit, onBack }) {
     sel('lang', 'Aaki speaks', [['en', 'English'], ['bn', 'Bangla (needs recorded clips)']], s.language),
     msg,
     h('div', { class: 'row' }, back(onBack),
-      bigButton(submitLabel, async () => {
+      bigButton(submitLabel, busyClick(async () => {
         const settings = { voice: voice.checked, speechRate: Number(get('rate')), vibration: get('vib'), feedback: get('fb'), language: get('lang'), volume: 1 };
         try { await onSubmit(settings); } catch (e) { msg.textContent = e.message || 'Could not save.'; }
-      }, 'primary'))));
+      }, 'Saving…'), 'primary'))));
   say('settingsPrompt');
 }
 
@@ -176,24 +181,42 @@ function chooseChild() {
 async function selectChild(child) {
   state.child = child;
   applySettings(child.settings);
-  state.progress = await api.getProgress(child.id);
+  await withLoading(`Getting ${child.nickname}'s levels ready…`, async () => {
+    state.progress = await api.getProgress(child.id);
+    state.homework = await classApi.homework(child.id).catch(() => []);   // offline or no class: just none
+  });
   levelSelect();
 }
 
 function levelSelect() {
   const unlockAll = new URLSearchParams(location.search).has('unlock');     // add ?unlock=1 for demos
+  const homework = (state.homework || []).filter((a) => state.levels.some((l) => l.id === a.level_id));
+  const hwLevels = new Set(homework.map((a) => a.level_id));               // homework levels are always playable
   const cards = state.levels.map((l, i) => {
     const done = state.progress[l.id]?.status === 'completed';
-    const open = unlockAll || i === 0 || state.progress[state.levels[i - 1].id]?.status === 'completed';
+    const open = unlockAll || i === 0 || hwLevels.has(l.id) || state.progress[state.levels[i - 1].id]?.status === 'completed';
     const label = done ? 'Done ✓' : open ? 'Play' : 'Locked';
-    const b = h('button', {
+    return h('button', {
       class: 'level-card' + (done ? ' done' : '') + (open ? '' : ' locked'), type: 'button', disabled: !open,
       'aria-label': `Level ${i + 1}: ${l.title}. ${label}`, onClick: () => playLevel(l),
     }, h('span', { class: 'num' }, i + 1), h('span', { class: 'ttl' }, l.title), h('span', { class: 'tag' }, label));
-    return b;
   });
+  const hw = homework.length
+    ? h('section', { class: 'homework', 'aria-label': 'Homework' }, h('h2', {}, 'Homework'),
+      homework.map((a) => {
+        const lvl = state.levels.find((l) => l.id === a.level_id);
+        const due = a.due_at ? ` · due ${new Date(a.due_at).toLocaleDateString()}` : '';
+        return h('button', { class: 'btn hw', type: 'button', onClick: () => playLevel(lvl) }, `📚 ${a.title}${due}`);
+      }))
+    : null;
+  const freestyleBtn = h('button', {
+    class: 'freestyle-btn', type: 'button', 'aria-label': 'Freestyle drawing. Draw anything with colours and brushes.',
+    onClick: () => freestyleScreen({ onExit: levelSelect }),
+  }, h('span', { class: 'fs-ico' }, '🎨'), h('span', {}, h('strong', {}, 'Freestyle'), h('small', {}, 'Draw anything')));
   mount(h('div', { class: 'page' },
+    h('div', { class: 'toprow' }, freestyleBtn),
     h('h1', {}, `${avatarEmoji(state.child.avatar)} Hi ${state.child.nickname}!`),
+    hw,
     h('div', { class: 'levels' }, cards),
     h('div', { class: 'row' }, bigButton('Parent corner', parentGate, 'ghost'))));
   say('levelSelect', state.child.nickname);
@@ -223,15 +246,70 @@ function parentMenu() {
       onSubmit: async (settings) => { state.child = await api.updateChild(c.id, { settings }); applySettings(settings); parentMenu(); },
       onBack: parentMenu,
     })),
+    bigButton('🎞 My drawings', () => drawingsScreen(c, parentMenu)),
+    isConfigured ? bigButton('🏫 Join a class', joinClassScreen) : null,
     bigButton('🔄 Switch child', () => { state.children.length > 1 ? chooseChild() : profileScreen(); }),
-    bigButton(`🗑 Delete ${c.nickname}'s data`, async () => {
+    bigButton(`🗑 Delete ${c.nickname}'s data`, busyClick(async () => {
       if (!confirm(`Delete ${c.nickname} and all progress and drawings? This cannot be undone.`)) return;
       await api.deleteChild(c.id);
       state.children = state.children.filter((k) => k.id !== c.id);
       state.child = null;
       announce('Deleted');
       state.children.length ? chooseChild() : profileScreen();
-    }, 'danger'),
+    }, 'Deleting…'), 'danger'),
     isConfigured ? bigButton('Sign out', async () => { await api.signOut(); state.user = null; state.children = []; state.child = null; greeting(); }, 'ghost') : null,
     back(levelSelect)));
+}
+
+// ---- classes: a child joins with a code ---------------------------------------------------------------------------
+function childCodeScreen() {
+  if (!isConfigured) return comingSoon('Class codes (needs the Supabase backend)');
+  const code = h('input', { id: 'code', type: 'text', maxlength: 6, autocapitalize: 'characters', autocomplete: 'off' });
+  const nick = h('input', { id: 'cnick', type: 'text', maxlength: 30, autocomplete: 'off' });
+  const msg = h('p', { class: 'msg', role: 'alert' }, '');
+  mount(h('div', { class: 'page' }, h('h1', {}, 'Join your class'),
+    field('Class code', 'code', code), field('Your nickname (no real names needed)', 'cnick', nick), msg,
+    h('div', { class: 'row' }, back(who),
+      bigButton('Join', busyClick(async () => {
+        msg.textContent = '';
+        if (!code.value.trim() || !nick.value.trim()) { msg.textContent = 'Enter the class code and a nickname.'; return; }
+        let child = null;
+        try {
+          let user = await api.getUser();
+          if (!user) { await classApi.anonSignIn(); user = await api.getUser(); }
+          state.user = user;
+          child = await api.createChild({ nickname: nick.value.trim(), avatar: 'star', settings: DEFAULT_SETTINGS });
+          await classApi.joinClass(code.value, child.id);
+          state.children = [...state.children, child];
+          localStorage.setItem('aaki.mic', 'off');          // no parent consent for the mic on this path
+          selectChild(child);
+        } catch (e) {
+          if (child) await api.deleteChild(child.id).catch(() => {});     // don't leave an orphan profile
+          msg.textContent = /anonymous/i.test(e.message || '')
+            ? 'Joining with a code needs anonymous sign-ins turned on. Ask a parent to join from the Parent corner.'
+            : friendly(e);
+        }
+      }, 'Joining…'), 'primary'))));
+}
+
+// ---- classes: a parent joins from the Parent corner ---------------------------------------------------------------
+async function joinClassScreen() {
+  const code = h('input', { id: 'jcode', type: 'text', maxlength: 6, autocapitalize: 'characters', autocomplete: 'off' });
+  const msg = h('p', { class: 'msg', role: 'alert', 'aria-live': 'polite' }, '');
+  let joined = [];
+  try { joined = await classApi.childClasses(state.child.id); } catch { /* offline: show empty list */ }
+  mount(h('div', { class: 'page' }, h('h1', {}, `${state.child.nickname}'s classes`),
+    joined.length
+      ? h('ul', { class: 'terms' }, joined.map((j) => h('li', {}, (j.classes && j.classes.name) || 'Class')))
+      : h('p', {}, 'Not in a class yet.'),
+    field('Class code', 'jcode', code), msg,
+    h('div', { class: 'row' }, back(parentMenu),
+      bigButton('Join class', busyClick(async () => {
+        try {
+          const r = await classApi.joinClass(code.value, state.child.id);
+          state.homework = await classApi.homework(state.child.id).catch(() => []);
+          announce(`Joined ${r.name}`);
+          joinClassScreen();
+        } catch (e) { msg.textContent = friendly(e); }
+      }, 'Joining…'), 'primary'))));
 }

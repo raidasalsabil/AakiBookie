@@ -1,7 +1,8 @@
 // One place for all backend calls. If config.js is not filled in, the app runs in DEMO MODE
 // (everything saved on this device only), so you can test the flow before Supabase is ready.
 import { SUPABASE_URL, SUPABASE_ANON_KEY, TERMS_VERSION } from './config.js';
-import { enqueue, drain } from './offlineQueue.js';
+import { enqueue, drain, allQueued } from './offlineQueue.js';
+import { withCorner } from './ui.js';
 import { blobToBase64 } from './voice.js';
 
 export const isConfigured = SUPABASE_URL.startsWith('https://') && !SUPABASE_ANON_KEY.startsWith('PASTE');
@@ -37,14 +38,14 @@ function mergeProgress(local, remoteRows) {
 
 // ---- Supabase implementation ----------------------------------------------------------
 let sbPromise = null;
-function sb() {
+export function sb() {
   if (!sbPromise) {
     sbPromise = import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').then(({ createClient }) =>
       createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } }));
   }
   return sbPromise;
 }
-const must = ({ data, error }) => { if (error) throw error; return data; };
+export const must = ({ data, error }) => { if (error) throw error; return data; };
 
 const supabaseApi = {
   async getUser() {
@@ -111,6 +112,14 @@ const supabaseApi = {
   },
 };
 
+function saveDemoDrawing(p) {
+  if (!p.strokes || !p.strokes.length) return;
+  const key = `aaki.demo.drawings.${p.childId}`;
+  const all = ls(key, []);
+  all.unshift({ id: crypto.randomUUID(), level_id: p.levelId, created_at: new Date().toISOString(), duration_ms: p.durationMs, strokes: p.strokes });
+  lsSet(key, all.slice(0, 8));                       // keep it small
+}
+
 // ---- Demo-mode implementation (no backend) ---------------------------------------------
 const demoApi = {
   async getUser() { return { id: 'demo', email: 'demo@local' }; },
@@ -150,13 +159,26 @@ export const api = {
   // Saves locally first (so the next level unlocks instantly), then tries the server, else queues.
   async saveResult(p) {
     bumpLocalProgress(p);
-    if (!isConfigured) return { queued: false };
+    if (!isConfigured) { saveDemoDrawing(p); return { queued: false }; }
     try { await impl.pushResult(p); return { queued: false }; }
     catch { await enqueue({ type: 'result', payload: p }); return { queued: true }; }
   },
 };
 
+// Saves (or updates) a freestyle drawing. Safe to call twice: the id makes it an upsert.
+export async function pushArtwork(p) {
+  const c = await sb();
+  must(await c.from('artworks').upsert({
+    id: p.id, child_id: p.childId, title: p.title, doc: p.doc, thumb: p.thumb,
+    duration_ms: p.durationMs ?? null, updated_at: new Date().toISOString(),
+  }));
+}
+
 export async function syncQueue() {
   if (!isConfigured || !navigator.onLine) return 0;
-  return drain(async (item) => { if (item.type === 'result') await impl.pushResult(item.payload); });
+  if (!(await allQueued().catch(() => [])).length) return 0;
+  return withCorner('Syncing…', () => drain(async (item) => {
+    if (item.type === 'result') await impl.pushResult(item.payload);
+    else if (item.type === 'artwork') await pushArtwork(item.payload);
+  }));
 }

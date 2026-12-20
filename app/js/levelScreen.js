@@ -1,11 +1,12 @@
 // The dot-to-dot drawing screen: finger tracking, haptic guidance, voice, saving.
-import { h, mount, bigButton, aaki, announce } from './ui.js';
+import { h, mount, bigButton, aaki, announce, withCorner } from './ui.js';
 import { PathGuide } from './engine.js';
 import { speak, stopSpeaking, vibrate, tone, PATTERNS, getSettings, applySettings } from './audio.js';
-import { recordClip, classify } from './voice.js';
+import { listenOnce, speechSupported, classify } from './voice.js';
 import { T } from './script.js';
 import { api } from './api.js';
 import { state } from './state.js';
+import { replayScreen } from './replay.js';
 
 export function levelScreen({ level, onExit, onNext }) {
   const guide = new PathGuide(level.points, { tolerance: level.tolerance, closed: level.closed });
@@ -115,7 +116,7 @@ export function levelScreen({ level, onExit, onNext }) {
       durationMs: Math.round(performance.now() - t0),
     };
     if (!completed && !payload.strokes.length) return { queued: false };
-    const res = await api.saveResult(payload);
+   const res = await withCorner('Saving…', () => api.saveResult(payload));
     state.progress = await api.getProgress(state.child.id);
     return res;
   }
@@ -143,6 +144,11 @@ export function levelScreen({ level, onExit, onNext }) {
     const next = state.levels[idx + 1];
     mount(h('div', { class: 'center' }, aaki(), h('h1', {}, msg),
       next ? bigButton('Next level', () => onNext(next), 'primary') : null,
+           bigButton('▶ Watch my drawing', () => replayScreen({
+        title: level.title, level, filename: `${state.child.nickname}-${level.id}`,
+        strokes: strokes.filter((s) => s.length).map((s) => s.map((p) => [p.x, p.y, p.t])),
+        onBack: () => showEnd(msg),
+      })),
       bigButton('Play again', () => onNext(level)),
       bigButton('All levels', onExit)));
   }
@@ -151,13 +157,13 @@ export function levelScreen({ level, onExit, onNext }) {
   async function talk() {
     if (recording) { recording.stop(); return; }                           // tap again = stop early
     if (localStorage.getItem('aaki.mic') === 'off') return say('micOff');
+    if (!speechSupported()) return say('micFailed');
     try {
       stopSpeaking();
-      recording = await recordClip(5000);
+      recording = listenOnce(getSettings().language);
       micBtn.classList.add('listening'); status.textContent = 'Listening…'; announce('Listening');
-      const blob = await recording.blob;
-      recording = null; micBtn.classList.remove('listening'); status.textContent = 'Thinking…';
-      const text = await api.transcribe(blob, getSettings().language);
+      const text = await recording.text;
+      recording = null; micBtn.classList.remove('listening');
       status.textContent = text ? `You said: ${text}` : '';
       handle(classify(text));
     } catch (e) {
@@ -165,6 +171,24 @@ export function levelScreen({ level, onExit, onNext }) {
       say('micFailed');
     }
   }
+
+    async function leave(fn, key) {
+    finished = true; stopSpeaking();
+    await say(key);
+    await save(false);
+    fn();
+  }
+
+  function go(step) {
+    const i = state.levels.findIndex((l) => l.id === level.id);
+    const target = state.levels[i + step];
+    if (!target) return say(step < 0 ? 'noPrev' : 'noNext');
+    const open = step < 0 || new URLSearchParams(location.search).has('unlock')
+      || state.progress[level.id]?.status === 'completed';
+    if (!open) return say('noNext');
+    return leave(() => onNext(target), step < 0 ? 'goPrev' : 'goNext');
+  }
+
 
   function handle(intent) {
     const s = getSettings();
@@ -177,6 +201,10 @@ export function levelScreen({ level, onExit, onNext }) {
       case 'vibMore': applySettings({ ...s, vibration: s.vibration === 'low' ? 'medium' : 'high' }); vibrate(PATTERNS.medium); return say('vibMore');
       case 'vibLess': applySettings({ ...s, vibration: s.vibration === 'high' ? 'medium' : 'low' }); vibrate(PATTERNS.medium); return say('vibLess');
       case 'soundOff': applySettings({ ...s, feedback: 'vibration' }); return say('soundOff');
+      case 'prevLevel': return go(-1);
+      case 'nextLevel': return go(1);
+      case 'restart': return leave(() => onNext(level), 'restart');
+      case 'home': return leave(onExit, 'goHome');
       default: return say('notUnderstood');
     }
   }
