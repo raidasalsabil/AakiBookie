@@ -116,7 +116,7 @@ function saveDemoDrawing(p) {
   if (!p.strokes || !p.strokes.length) return;
   const key = `aaki.demo.drawings.${p.childId}`;
   const all = ls(key, []);
-  all.unshift({ id: crypto.randomUUID(), level_id: p.levelId, created_at: new Date().toISOString(), duration_ms: p.durationMs, strokes: p.strokes });
+  all.unshift({ id: crypto.randomUUID(), level_id: p.levelId, created_at: new Date().toISOString(), duration_ms: p.durationMs, strokes: p.strokes, completed: p.completed });
   lsSet(key, all.slice(0, 8));                       // keep it small
 }
 

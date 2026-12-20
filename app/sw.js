@@ -1,9 +1,9 @@
 // Service worker: makes the app load offline. Bump VERSION whenever you change files in CORE.
-const VERSION = 'aaki-v13';
+const VERSION = 'aaki-v14';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
   'js/main.js', 'js/ui.js', 'js/state.js', 'js/config.js', 'js/api.js', 'js/audio.js', 'js/voice.js',
-  'js/engine.js', 'js/lessons.js', 'js/script.js', 'js/screens.js', 'js/levelScreen.js', 'js/offlineQueue.js', 'js/teacher.js', 'js/classApi.js', 'js/timeline.js', 'js/replay.js', 'js/drawingApi.js',
+  'js/engine.js', 'js/lessons.js', 'js/script.js', 'js/screens.js', 'js/levelScreen.js', 'js/offlineQueue.js', 'js/teacher.js', 'js/classApi.js', 'js/timeline.js', 'js/replay.js', 'js/drawingApi.js', 'js/progressScreen.js',
   'js/paint.js', 'js/drawingEngine.js', 'js/freestyle.js', 'js/freestyleLines.js', 'js/artReplay.js', 'js/artApi.js',
   'js/course/elements.js', 'js/course/backdrop.js', 'js/course/colours.js', 'js/course/placement.js', 'js/course/recognize.js', 'js/course/nlu.js',
   'js/course/tutor.js', 'js/course/catalog.js', 'js/course/courseApi.js', 'js/course/studio.js', 'js/course/coursePage.js', 'js/course/scenarios/village.js',

@@ -1,4 +1,5 @@
 // The app flow: Aaki greets -> who is here -> terms + mic -> sign in -> child profile -> settings -> levels.
+import { drawingApi } from './drawingApi.js';
 import { h, mount, bigButton, aaki, announce, withLoading, busyClick } from './ui.js';
 import { api, isConfigured } from './api.js';
 import { state } from './state.js';
@@ -264,6 +265,11 @@ function parentMenu() {
       onBack: parentMenu,
     })),
     bigButton('🎞 My drawings', () => drawingsScreen(c, parentMenu)),
+    bigButton('🧹 Clear drawing history', busyClick(async () => {
+      if (!confirm(`Delete all of ${c.nickname}'s level drawings? Completed levels stay completed. This cannot be undone.`)) return;
+      await drawingApi.clear(c.id);
+      announce('Drawing history cleared');
+    }, 'Clearing…'), 'danger'),
     isConfigured ? bigButton('🏫 Join a class', joinClassScreen) : null,
     bigButton('🔄 Switch child', () => { state.children.length > 1 ? chooseChild() : profileScreen(); }),
     bigButton(`🗑 Delete ${c.nickname}'s data`, busyClick(async () => {
