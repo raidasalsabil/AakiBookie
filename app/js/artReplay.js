@@ -1,3 +1,4 @@
+import { setIllustratedText } from './stickers.js';
 // Time-lapse player for freestyle drawings (+ the little picture card used in lists).
 import { h, mount, bigButton } from './ui.js';
 import { DrawingEngine, SIZE } from './drawingEngine.js';
@@ -44,7 +45,7 @@ export function artReplayScreen({ title, doc, onBack, onContinue, filename = 'aa
   const rateLbl = h('p', { class: 'status' }, '');
   const playBtn = h('button', { class: 'btn primary', type: 'button', onClick: toggle }, '');
 
-  const label = () => { rateLbl.textContent = `Speed ${rate < 10 ? rate.toFixed(1) : Math.round(rate)}×`; playBtn.textContent = playing ? '⏸ Pause' : (pos >= tl.duration ? '↻ Watch again' : '▶ Play'); };
+  const label = () => { rateLbl.textContent = `Speed ${rate < 10 ? rate.toFixed(1) : Math.round(rate)}×`; setIllustratedText(playBtn, playing ? '⏸ Pause' : (pos >= tl.duration ? '↻ Watch again' : '▶ Play')); };
   const render = () => eng.render(ctx, canvas.width, canvas.height);
   function resize() {
     const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;

@@ -1,7 +1,7 @@
 // The dot-to-dot drawing screen: finger tracking, haptic guidance, voice, saving.
 import { h, mount, bigButton, aaki, announce, withCorner } from './ui.js';
-import { PathGuide } from './engine.js';
-import { speak, stopSpeaking, vibrate, tone, PATTERNS, getSettings, applySettings } from './audio.js';
+import { PathGuide, dist, distToSegment, band, direction } from './engine.js';
+import { speak, stopSpeaking, vibrate, tone, PATTERNS, getSettings, applySettings, startGuideTone, updateGuideTone, stopGuideTone } from './audio.js';
 import { listenOnce, speechSupported, classify } from './voice.js';
 import { T } from './script.js';
 import { api } from './api.js';
@@ -14,7 +14,7 @@ export function levelScreen({ level, onExit, onNext }) {
   let current = null;            // stroke being drawn
   let t0 = performance.now();
   let finished = false;
-  let lastVibAt = 0, lastHintAt = 0, lastSpokenBand = 'on', recording = null;
+  let lastVibAt = 0, lastHintAt = -Infinity, lastSpokenBand = 'on', recording = null;
 
   const say = (key, ...args) => speak(T(key, ...args), { key });
   const sayText = (text, key) => speak(text, { key });
@@ -25,7 +25,43 @@ export function levelScreen({ level, onExit, onNext }) {
   const status = h('p', { class: 'status', 'aria-live': 'polite' }, '');
   const micBtn = h('button', { class: 'btn mic', type: 'button', 'aria-label': 'Talk to Aaki', onClick: talk }, '🎤 Talk');
 
-  // ---- drawing ------------------------------------------------------------------
+  let mode = 'navigate', curtain = false, pointer = null, finger = null;
+  let startFound = false;
+  let vibrating = false, hintPlaying = false, hintId = 0, lastHintDir = '';
+  const events = new AbortController();
+  const dots = level.type === 'dots';
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  const modeBtn = h('button', { class: 'btn small', type: 'button', 'aria-pressed': 'false', onClick: toggleMode }, 'Navigate · Q');
+  const curtainBtn = h('button', { class: 'btn small', type: 'button', 'aria-pressed': 'false', onClick: toggleCurtain }, 'Screen curtain');
+  function endTouch() {
+    pointer = null; finger = null; current = null;
+    quietFeedback(); stopGuideTone();
+  }
+  function quietFeedback() {
+    updateGuideTone(0);
+    if (vibrating) {
+      try { navigator.vibrate?.(0); } catch { /* vibration unavailable */ }
+      vibrating = false;
+    }
+    if (hintPlaying) {
+      hintPlaying = false; hintId++; stopSpeaking();
+    }
+  }
+  function cleanup() { endTouch(); events.abort(); }
+  function toggleMode() {
+    if (finished) return;
+    endTouch(); mode = mode === 'navigate' ? 'draw' : 'navigate';
+    const drawing = mode === 'draw';
+    modeBtn.textContent = drawing ? 'Draw · Q' : 'Navigate · Q';
+    modeBtn.setAttribute('aria-pressed', String(drawing));
+    status.textContent = drawing ? 'Draw mode. Trace the route.' : 'Navigate mode. Explore without drawing.';
+    sayText(status.textContent); draw();
+  }
+  function toggleCurtain() {
+    curtain = !curtain; curtainBtn.setAttribute('aria-pressed', String(curtain));
+    status.textContent = curtain ? 'Screen curtain on. Follow the sound and vibration.' : 'Screen curtain off.';
+    sayText(status.textContent); draw();
+  }
   function resize() {
     const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     canvas.width = Math.max(1, Math.round(r.width * dpr));
@@ -35,77 +71,110 @@ export function levelScreen({ level, onExit, onNext }) {
   function draw() {
     const w = canvas.width, hh = canvas.height;
     ctx.fillStyle = '#FFFDF8'; ctx.fillRect(0, 0, w, hh);
+    if (curtain && !finished) {
+      ctx.fillStyle = '#2B2140'; ctx.fillRect(0, 0, w, hh);
+      ctx.fillStyle = '#FFFDF8'; ctx.textAlign = 'center'; ctx.font = 'bold ' + Math.round(w * 0.035) + 'px sans-serif';
+      ctx.fillText('Screen curtain on', w / 2, hh / 2); return;
+    }
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#2E8B3E'; ctx.lineWidth = w * 0.014;       // path completed so far
-    ctx.beginPath();
-    for (let i = 0; i < guide.i && i < guide.pts.length; i++) {
-      const [x, y] = guide.pts[i];
-      i ? ctx.lineTo(x * w, y * hh) : ctx.moveTo(x * w, y * hh);
+    const path = (pts, color, width) => {
+      if (!pts.length) return;
+      ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x * w, y * hh) : ctx.moveTo(x * w, y * hh));
+      ctx.strokeStyle = color; ctx.lineWidth = w * width; ctx.stroke();
+    };
+    if (!dots) path(guide.pts, 'rgba(62,139,255,.34)', 0.009);
+    for (const stroke of strokes) path(stroke.map((p) => [p.x, p.y]), '#2F6FDB', 0.01);
+    if (dots) {
+      const count = level.points.length;
+      level.points.forEach(([x, y], i) => {
+        const done = finished || i < guide.i, target = !finished && (i === guide.i || (guide.i === count && i === 0));
+        ctx.beginPath(); ctx.arc(x * w, y * hh, w * (target ? 0.035 : 0.023), 0, Math.PI * 2);
+        ctx.fillStyle = done ? '#2E8B3E' : target ? '#D6336C' : '#FFFDF8'; ctx.fill();
+        ctx.strokeStyle = '#2B2140'; ctx.lineWidth = w * 0.005; ctx.stroke();
+      });
     }
-    ctx.stroke();
-    ctx.strokeStyle = '#2F6FDB'; ctx.lineWidth = w * 0.01;          // the child's own strokes
-    for (const s of strokes) {
-      ctx.beginPath();
-      s.forEach((p, i) => (i ? ctx.lineTo(p.x * w, p.y * hh) : ctx.moveTo(p.x * w, p.y * hh)));
-      ctx.stroke();
+    if (finger && mode === 'navigate') {
+      ctx.beginPath(); ctx.arc(finger[0] * w, finger[1] * hh, w * 0.018, 0, Math.PI * 2);
+      ctx.fillStyle = '#D6336C'; ctx.fill();
     }
-    guide.pts.forEach((p, i) => {                                    // the dots
-      const done = i < guide.i, cur = i === guide.i;
-      ctx.beginPath(); ctx.arc(p[0] * w, p[1] * hh, w * (cur ? 0.04 : 0.025), 0, Math.PI * 2);
-      ctx.fillStyle = done ? '#2E8B3E' : cur ? '#D6336C' : '#2B2140'; ctx.fill();
-      ctx.lineWidth = w * 0.006; ctx.strokeStyle = '#2B2140'; ctx.stroke();
-    });
   }
   const norm = (e) => {
     const r = canvas.getBoundingClientRect();
-    return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+    return [clamp((e.clientX - r.left) / r.width), clamp((e.clientY - r.top) / r.height)];
   };
-
-  // ---- guidance feedback --------------------------------------------------------------
-  function feedback(r) {
-    const now = performance.now();
-    if (r.reached) {
-      vibrate(PATTERNS.reached); tone(660, 0.14);
-      if (r.done) return complete();
-      say(guide.remaining === 1 ? 'oneMore' : 'keepGoing');
-      lastSpokenBand = 'on';
-      return;
+  function inspect(p) {
+    const target = guide.pts[guide.i];
+    if (!target) return null;
+    let nearest = target, d = dist(p, target);
+    if (guide.i !== 0) {
+      const a = guide.pts[guide.i - 1], dx = target[0] - a[0], dy = target[1] - a[1];
+      const len = dx * dx + dy * dy;
+      const t = len ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len) : 0;
+      nearest = [a[0] + t * dx, a[1] + t * dy];
+      d = distToSegment(p, a, target);
+      if (d <= guide.tol) nearest = target;
     }
-    if (r.mode === 'search') {
-      if (r.band === 'near' && now - lastVibAt > 350) { vibrate(PATTERNS.soft); lastVibAt = now; }
-      if (r.band === 'near' && lastSpokenBand !== 'near' && now - lastHintAt > 3000) { say('closer'); lastHintAt = now; }
-      lastSpokenBand = r.band;
-      return;
-    }
-    if (r.band !== 'on' && now - lastVibAt > 300) {
-      vibrate(PATTERNS[r.band]); tone(r.band === 'strong' ? 180 : 260, 0.06, 'square'); lastVibAt = now;
-    }
-    if ((r.band === 'medium' || r.band === 'strong') && now - lastHintAt > 3500) {
-      say('hint_' + r.dir); lastHintAt = now;
-    } else if (r.band === 'on' && lastSpokenBand !== 'on' && now - lastHintAt > 3500) {
-      say('onTrack'); lastHintAt = now;
-    }
-    lastSpokenBand = r.band;
+    return { target, d, band: band(d, guide.tol), dir: direction(p, nearest) };
   }
-
-  canvas.addEventListener('pointerdown', (e) => {
+  function track(e) {
     if (finished) return;
-    e.preventDefault(); canvas.setPointerCapture(e.pointerId);
-    current = []; strokes.push(current); record(e); feedback(guide.update(norm(e))); draw();
+    finger = norm(e);
+    const info = inspect(finger);
+    if (!info) return;
+    const error = clamp((info.d - guide.tol) / 0.22);
+    if (info.band === 'on') quietFeedback();
+    else updateGuideTone(error);
+    const now = performance.now();
+    if (mode === 'draw') {
+      const last = current && current[current.length - 1];
+      if (current && (!last || Math.hypot(last.x - finger[0], last.y - finger[1]) >= 0.004))
+        current.push({ x: +finger[0].toFixed(4), y: +finger[1].toFixed(4), t: Math.round(now - t0) });
+      const r = guide.update(finger);
+      if (r.reached) {
+        if (r.done) { endTouch(); complete(); return; }
+        lastSpokenBand = 'on';
+      }
+    } else if (guide.i === 0 && dist(finger, info.target) <= guide.tol * 1.2) {
+      if (!startFound) {
+        startFound = true;
+        status.textContent = 'Start found. Switch to Draw when ready.';
+      }
+    }
+    if (info.band !== 'on') {
+      const interval = { soft: 450, medium: 270, strong: 130 }[info.band];
+      if (!vibrating || now - lastVibAt >= interval) {
+        vibrate(PATTERNS[info.band]); vibrating = true; lastVibAt = now;
+      }
+      const wait = lastHintDir && lastHintDir !== info.dir ? 1200 : 3000;
+      if (now - lastHintAt >= wait) {
+        lastHintAt = now; lastHintDir = info.dir; hintPlaying = true;
+        const id = ++hintId;
+        Promise.resolve(say('hint_' + info.dir)).finally(() => { if (id === hintId) hintPlaying = false; });
+      }
+    }
+    lastSpokenBand = info.band;
+    if (startFound && mode === 'navigate' && guide.i === 0 && info.d <= guide.tol * 1.2)
+      status.textContent = 'Start found. Switch to Draw when ready.';
+    else status.textContent = mode === 'navigate' ? 'Navigating · ' + info.band : 'Drawing · ' + info.band;
+    draw();
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (finished || pointer !== null || e.button > 0) return;
+    e.preventDefault(); pointer = e.pointerId; canvas.setPointerCapture(e.pointerId);
+    if (mode === 'draw') { current = []; strokes.push(current); }
+    startGuideTone(); track(e);
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (finished || !current) return;
-    e.preventDefault(); record(e); feedback(guide.update(norm(e))); draw();
+    if (pointer !== e.pointerId) return;
+    e.preventDefault(); track(e);
   });
-  const up = () => { current = null; };
-  canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('pointercancel', up);
-
-  function record(e) {
-    const [x, y] = norm(e), last = current[current.length - 1];
-    if (last && Math.hypot(last.x - x, last.y - y) < 0.004) return;       // skip tiny moves
-    current.push({ x: +x.toFixed(4), y: +y.toFixed(4), t: Math.round(performance.now() - t0) });
-  }
+  const up = (e) => { if (pointer === e.pointerId) { endTouch(); draw(); } };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  document.addEventListener('keydown', (e) => {
+    if (!canvas.isConnected) { cleanup(); return; }
+    if (e.key.toLowerCase() === 'q' && !e.repeat && !/input|textarea|select/i.test(document.activeElement.tagName)) toggleMode();
+  }, { signal: events.signal });
+  window.addEventListener('resize', () => { if (canvas.isConnected) resize(); else cleanup(); }, { signal: events.signal });
 
   // ---- finishing & saving -------------------------------------------------------------------
   async function save(completed) {
@@ -136,10 +205,11 @@ export function levelScreen({ level, onExit, onNext }) {
     finished = true; stopSpeaking();
     await say('stopToday');
     await save(false);
-    onExit();
+    cleanup(); onExit();
   }
 
   function showEnd(msg) {
+    cleanup();
     const idx = state.levels.findIndex((l) => l.id === level.id);
     const next = state.levels[idx + 1];
     mount(h('div', { class: 'center' }, aaki(), h('h1', {}, msg),
@@ -176,7 +246,7 @@ export function levelScreen({ level, onExit, onNext }) {
     finished = true; stopSpeaking();
     await say(key);
     await save(false);
-    fn();
+    cleanup(); fn();
   }
 
   function go(step) {
@@ -209,18 +279,17 @@ export function levelScreen({ level, onExit, onNext }) {
     }
   }
 
-  // ---- layout -------------------------------------------------------------------------------------------------
+  // ---- layout ------------------------------------------------------------------
   mount(
     h('div', { class: 'level' },
+      bigButton('Back to levels', () => leave(onExit, 'goHome'), 'ghost'),
       h('h1', {}, level.title),
+      h('div', { class: 'row' }, modeBtn, curtainBtn),
       h('div', { class: 'canvas-wrap' }, canvas),
       status,
-      h('div', { class: 'row' },
-        micBtn,
-        bigButton('🔁 Again', intro),
-        bigButton('⏹ Stop for today', stopToday)),
-    ),
+      h('div', { class: 'row' }, micBtn,
+        bigButton('Again', intro), bigButton('Stop for today', stopToday))),
   );
+  status.textContent = 'Navigate first. Press Q or tap the mode button to draw.';
   requestAnimationFrame(() => { resize(); intro(); });
-  window.addEventListener('resize', () => { if (canvas.isConnected) resize(); });
 }

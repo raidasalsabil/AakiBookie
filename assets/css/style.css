@@ -238,3 +238,6 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
   .mode-float{min-height:48px;font-size:17px;padding:6px 14px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.hero-mascot img{display:block;width:78px;height:78px;object-fit:contain}
+.companion .avatar img{display:block;width:100%;height:100%;object-fit:contain}

@@ -1,3 +1,4 @@
+import { appendIllustratedText } from './stickers.js';
 // Tiny DOM helpers (no framework).
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -9,7 +10,12 @@ export function h(tag, props = {}, ...kids) {
   }
   for (const kid of kids.flat(Infinity)) {
     if (kid == null || kid === false) continue;
-    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    if (kid.nodeType) el.append(kid);
+    else appendIllustratedText(el, String(kid));
+  }
+  if (tag === 'button' && !el.hasAttribute('aria-label') && !el.textContent.trim()) {
+    const icon = el.querySelector('.sticker');
+    if (icon) el.setAttribute('aria-label', icon.dataset.icon);
   }
   return el;
 }
@@ -18,6 +24,18 @@ export function mount(...nodes) {
   document.body.classList.remove('splash');            // back to the normal cream background
   const app = document.getElementById('app');
   app.replaceChildren(...nodes);
+  // Reuse the screen's own Back handler, including its save and cleanup logic.
+  const back = app.querySelector('[data-app-back]');
+  document.body.classList.toggle('has-app-back', !!back);
+  if (back) {
+    const holder = back.parentElement;
+    const originalLabel = back.getAttribute('aria-label') || back.textContent.trim();
+    back.className = 'app-back';
+    back.setAttribute('aria-label', originalLabel || 'Back');
+    back.replaceChildren(document.createTextNode('← Back'));
+    app.prepend(back);
+    if (holder?.classList.contains('row') && !holder.childElementCount && !holder.textContent.trim()) holder.remove();
+  }
   const h1 = app.querySelector('h1');
   if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }   // screen readers read the new title
   window.scrollTo(0, 0);
@@ -29,8 +47,10 @@ export function announce(msg) {
   setTimeout(() => { a.textContent = msg; }, 50);
 }
 
-export const bigButton = (label, onClick, cls = '') =>
-  h('button', { class: 'btn ' + cls, type: 'button', onClick }, label);
+export function bigButton(label, onClick, cls = '') {
+  const isBack = typeof label === 'string' && /^[^\p{L}\p{N}]*(?:Back\b|All levels\b|All classes\b|Home\b)/u.test(label);
+  return h('button', { class: 'btn ' + cls, type: 'button', onClick, 'data-app-back': isBack }, label);
+}
 
 // ---- loading states --------------------------------------------------------------------------
 // The animated AakiBookie logo (looping WebP). `small` = the lighter 160px version for the corner chip.
@@ -70,7 +90,7 @@ function cornerEl() {
     el = h('div', { id: 'corner-loader', role: 'status', 'aria-live': 'polite' }, logo({ small: true }), h('span', { class: 'lbl' }, ''));
     document.body.append(el);
   }
-  return el;
+return el;
 }
 export function cornerStart(label = 'Loading…') {
   cCount++;
@@ -90,34 +110,24 @@ export function cornerEnd() {
   cHideT = setTimeout(() => { if (cCount === 0) el.classList.remove('on'); }, wait);
 }
 export async function withCorner(label, fn) {
-  cornerStart(label);
+  try { cornerStart(label); } catch (error) { console.warn('Loading indicator failed', error); }
   try { return await fn(); } finally { cornerEnd(); }
 }
 
 // Disables a button and shows a label while an async action runs (stops double taps). Also shows the corner logo.
 export async function withBusy(btn, fn, label = 'Please wait…') {
   if (!btn || btn.disabled) return;
-  const old = btn.textContent;
+  const old = Array.from(btn.childNodes);
   btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = label;
-  cornerStart(label);
+  try { cornerStart(label); } catch (error) { console.warn('Loading indicator failed', error); }
   try { return await fn(); }
   finally {
-    cornerEnd();
-    if (btn.isConnected) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = old; }
+    try { cornerEnd(); } catch (error) { console.warn('Loading indicator failed', error); }
+    if (btn.isConnected) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.replaceChildren(...old); }
   }
 }
 export const busyClick = (fn, label) => (ev) => withBusy(ev.currentTarget, () => fn(ev), label);
 
-const AAKI_SVG = `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" focusable="false">
-  <circle cx="60" cy="62" r="46" fill="#FFD43B" stroke="#2B2140" stroke-width="5"/>
-  <circle cx="44" cy="54" r="6" fill="#2B2140"/><circle cx="76" cy="54" r="6" fill="#2B2140"/>
-  <path d="M40 75 Q60 94 80 75" fill="none" stroke="#2B2140" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="34" cy="70" r="6" fill="#FFE3EE"/><circle cx="86" cy="70" r="6" fill="#FFE3EE"/>
-  <path d="M60 16 L60 8" stroke="#2B2140" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="60" cy="8" r="5" fill="#D6336C" stroke="#2B2140" stroke-width="3"/>
-</svg>`;
 export function aaki() {
-  const d = h('div', { class: 'aaki', 'aria-hidden': 'true' });
-  d.innerHTML = AAKI_SVG;
-  return d;
+  return h('div', { class: 'aaki', 'aria-hidden': 'true' }, logo({ small: true }));
 }

@@ -1,4 +1,6 @@
+import { setIllustratedText } from './stickers.js';
 // Time-lapse player + the "My drawings" list.
+import { progressScreen } from './progressScreen.js';
 import { h, mount, bigButton, aaki, loadingScreen } from './ui.js';
 import { state } from './state.js';
 import { drawingApi } from './drawingApi.js';
@@ -20,7 +22,7 @@ export function replayScreen({ title, level, strokes, onBack, filename = 'aakibo
   const rateLbl = h('p', { class: 'status' }, '');
   const playBtn = h('button', { class: 'btn primary', type: 'button', onClick: toggle }, '');
 
-  const label = () => { rateLbl.textContent = `Speed ${rate < 10 ? rate.toFixed(1) : Math.round(rate)}×`; playBtn.textContent = playing ? '⏸ Pause' : (pos >= tl.duration ? '↻ Watch again' : '▶ Play'); };
+  const label = () => { rateLbl.textContent = `Speed ${rate < 10 ? rate.toFixed(1) : Math.round(rate)}×`; setIllustratedText(playBtn, playing ? '⏸ Pause' : (pos >= tl.duration ? '↻ Watch again' : '▶ Play')); };
   const render = () => drawFrame(ctx, canvas.width, canvas.height, tl, pos, level);
   function resize() {
     const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -108,5 +110,6 @@ export async function drawingsScreen(child, onBack) {
     arts.length ? h('div', { class: 'art-grid' }, arts.map((a) => artCard(a, () => openArt(a)))) : null,
     !rows.length && !arts.length ? h('p', {}, 'No drawings saved yet. Finish a level or draw in Freestyle and it will appear here.') : null,
     rows.length >= 30 ? h('p', {}, 'Showing the latest 30 level drawings.') : null,
+    bigButton('📈 Progress', () => progressScreen(child, () => drawingsScreen(child, onBack))),
     bigButton('← Back', onBack, 'ghost')));
 }

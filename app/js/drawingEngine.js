@@ -1,6 +1,8 @@
 // The drawing engine: layers, brushes, bucket fill. Used by the live Freestyle screen AND the time-lapse
 // player, so a saved drawing replays exactly as it was drawn.
 import { mulberry32, hexToRgb, floodMask, dilate, applyMask } from './paint.js';
+import { drawElement, hitElement } from './course/elements.js';
+import { drawBackdrop } from './course/backdrop.js';
 
 export const SIZE = 800;                 // internal resolution (the screen scales it)
 export const BRUSH_SIZES = [6, 14, 30];  // small, medium, big
@@ -28,15 +30,16 @@ export class DrawingEngine {
     this.reset();
   }
 
-  reset() { this.layers = []; this.live = null; this._add('L1', 'Layer 1'); }
-  _add(id, name) {
+  reset() { this.layers = []; this.live = null; this.backdrop = null; this.elements = []; this._add('L1', 'Layer 1'); }
+  // `above` layers are drawn on top of the movable scenery objects (used for the child's own lines in the course).
+  _add(id, name, above = false) {
     const c = makeCanvas(this.size);
-    this.layers.push({ id, name, visible: true, canvas: c, ctx: c.getContext('2d') });
+    this.layers.push({ id, name, above, visible: true, canvas: c, ctx: c.getContext('2d') });
   }
   layer(id) { return this.layers.find((l) => l.id === id); }
 
   // ---- layers ------------------------------------------------------------------
-  addLayer(id, name) { if (this.layers.length < MAX_LAYERS && !this.layer(id)) this._add(id, name); }
+  addLayer(id, name, above = false) { if (this.layers.length < MAX_LAYERS && !this.layer(id)) this._add(id, name, above); }
   deleteLayer(id) { if (this.layers.length > 1) this.layers = this.layers.filter((l) => l.id !== id); }
   setVisible(id, v) { const L = this.layer(id); if (L) L.visible = !!v; }
   moveLayer(id, dir) {                           // dir +1 = up (in front), -1 = down (behind)
@@ -47,7 +50,8 @@ export class DrawingEngine {
 
   // ---- strokes -------------------------------------------------------------------
   beginStroke({ layer, tool, color, size, seed }) {
-    const L = this.layer(layer), spec = TOOLS[tool];
+    const spec = TOOLS[tool];
+    const L = layer === '*' && spec && spec.erase ? this.layers[0] : this.layer(layer);   // '*' = erase on every layer
     if (!L || !spec) return false;
     this.live = { layer, tool, color, size, seed, spec, L, pts: [], rng: mulberry32(seed) };
     if (!spec.erase) this.tctx.clearRect(0, 0, this.size, this.size);
@@ -62,9 +66,10 @@ export class DrawingEngine {
   }
   _seg(prev, cur) {
     const s = this.live, N = this.size, w = s.spec.width(s.size);
-    const ctx = s.spec.erase ? s.L.ctx : this.tctx;
+    const ctxs = s.spec.erase ? (s.layer === '*' ? this.layers.map((l) => l.ctx) : [s.L.ctx]) : [this.tctx];
     const x1 = cur[0] * N, y1 = cur[1] * N;
     const x0 = prev ? prev[0] * N : x1, y0 = prev ? prev[1] * N : y1;
+    for (const ctx of ctxs) {
     ctx.save();
     if (s.spec.erase) ctx.globalCompositeOperation = 'destination-out';
     ctx.fillStyle = s.color; ctx.strokeStyle = s.color;
@@ -88,6 +93,7 @@ export class DrawingEngine {
       else { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
     }
     ctx.restore();
+    }
   }
   endStroke() {
     const s = this.live; if (!s) return null;
@@ -116,6 +122,21 @@ export class DrawingEngine {
     L.ctx.putImageData(ld, 0, 0);
   }
 
+  // ---- scenery objects (course) ---------------------------------------------------------------
+  placeElement({ eid, kind, x, y, s = 1, colors, flip }) {
+    if (this.getElement(eid)) return;
+    this.elements.push({ id: eid, kind, x, y, s, colors: { ...(colors || {}) }, flip: !!flip });
+  }
+  getElement(eid) { return this.elements.find((e) => e.id === eid) || null; }
+  // Topmost object (and which colour-part) at a point, or null.
+  elementAt(x, y) {
+    for (let i = this.elements.length - 1; i >= 0; i--) {
+      const key = hitElement(this.sctx, this.elements[i], this.size, x, y);
+      if (key) return { el: this.elements[i], key };
+    }
+    return null;
+  }
+
   // ---- replaying actions -------------------------------------------------------------
   applyOp(op) {
     switch (op.type) {
@@ -124,7 +145,13 @@ export class DrawingEngine {
         for (const p of op.pts) this.addPoint(p[0], p[1], p[2]);
         this.endStroke(); break;
       case 'fill': this.fill(op); break;
-      case 'addLayer': this.addLayer(op.id, op.name); break;
+      case 'addLayer': this.addLayer(op.id, op.name, op.above); break;
+      case 'backdrop': this.backdrop = { ...(this.backdrop || {}), ...op.spec }; break;     // partial updates merge
+      case 'place': this.placeElement(op); break;
+      case 'elMove': { const el = this.getElement(op.eid); if (el) { el.x = op.x; el.y = op.y; } break; }
+      case 'elScale': { const el = this.getElement(op.eid); if (el) el.s = op.s; break; }
+      case 'elColor': { const el = this.getElement(op.eid); if (el) el.colors[op.part] = op.color; break; }
+      case 'elDel': this.elements = this.elements.filter((e) => e.id !== op.eid); break;
       case 'delLayer': this.deleteLayer(op.id); break;
       case 'vis': this.setVisible(op.id, op.visible); break;
       case 'move': this.moveLayer(op.id, op.dir); break;
@@ -137,13 +164,17 @@ export class DrawingEngine {
   _compose(ctx, withLive) {
     const N = this.size;
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, N, N);
-    for (const L of this.layers) {
-      if (!L.visible) continue;
+    if (this.backdrop) drawBackdrop(ctx, N, this.backdrop);
+    const paint = (L) => {
+      if (!L.visible) return;
       ctx.drawImage(L.canvas, 0, 0);
       if (withLive && this.live && this.live.L === L && !this.live.spec.erase) {
         ctx.save(); ctx.globalAlpha = this.live.spec.alpha; ctx.drawImage(this.tmp, 0, 0); ctx.restore();
       }
-    }
+    };
+    for (const L of this.layers) if (!L.above) paint(L);          // paint layers (fills) sit under the scenery objects
+    for (const el of this.elements) drawElement(ctx, el, N);
+    for (const L of this.layers) if (L.above) paint(L);           // the child's own lines sit on top
   }
   render(ctx, dw, dh) { ctx.save(); ctx.scale(dw / this.size, dh / this.size); this._compose(ctx, true); ctx.restore(); }
   thumbnail(px = 200) {
