@@ -1,7 +1,5 @@
 # AakiBookie Architecture
 
-This document describes the system **as it is built today** (the `app/` folder). It replaces the earlier build-phase plan, which proposed a Flutter app with on-device AI models. The project went a different way: an installable web app (PWA) on Supabase. See [Differences from the original plan](#differences-from-the-original-plan).
-
 ## 1. Design principles
 
 1. **Multi-sensory by default.** Every cue exists as sound, vibration and text, and the child picks which to use. Nothing important is conveyed by only one sense.
