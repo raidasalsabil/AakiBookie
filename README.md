@@ -1,131 +1,163 @@
 # AakiBookie · আঁকিবুকি
 
-**Hear it. Feel it. Follow it. Create it.**  
+**Hear it. Feel it. Follow it. Create it.**
 শুনি, ছুঁই, আঁকি।
 
-AakiBookie is an inclusive drawing teacher for children, including children with disabilities. It offers several ways to explore drawing through touch, visual guidance, captions, optional speech, sound and vibration. Children can choose the feedback that works for them; no single sense or way of communicating is required.
+AakiBookie is an inclusive drawing teacher for children, including children with disabilities. A child can learn to draw by **touch, sound, vibration, voice and sight**, and chooses the feedback that works for them. No single sense is required.
 
-The product plan keeps 15 guided levels and freestyle free for everyone, then offers optional paid, age-based courses through age 10 for colors, shapes, mixing shapes and creative drawing. Aaki is the AI-teacher concept; this static demo still uses scripted prompts and does not connect to an AI service or process real speech.
+**Aaki**, the friendly guide, speaks short, scripted instructions, buzzes the phone as the child's finger gets closer to or further from the line, and celebrates each finished shape. Teachers can run classes, assign homework and watch a time-lapse of each child's drawing.
 
-> **Aethermind 2026 · Category 2.6 Education (Edtech) · SDG Target 4.5**  
-> This repository holds the **Round 1 static frontend mockup and documentation only**
+> **Aethermind 2026 · Category 2.6 Education (Edtech) · SDG Target 4.5**
+> Team **Britto**: Raida Salsabil Sarwar and Fardin Tajwar Chowdhury, East Delta University.
 
+| | |
 |---|---|
-<<<<<<< HEAD
-| **Team** | `[Britto]` |
-| **Members** | `[Raida Salsabil Sarwar, East Delta University & Fardin Tajwar Chowdhury, East Delta University]` |
-| **Live mockup** | `https://aakibookie.vercel.app/` |
-| **Pitch deck (PDF)** | `https://drive.google.com/file/d/1CG_MNd3DVhXK3IhdX3zVGGVs4Q_zefLZ/view?usp=sharing` |
-| **Video pitch** | `[YouTube link, 3 min max]` |
-
-
-=======
-**Team** Britto`
-**Members** Raida Salsabil Sarwar, East Delta University & Fardin Tajwar Chowdhury, East Delta University
-**Live mockup** https://aakibookie.vercel.app/
-**Pitch deck (PDF)** https://drive.google.com/file/d/1CG_MNd3DVhXK3IhdX3zVGGVs4Q_zefLZ/view
-**Video pitch** https://www.youtube.com/watch?v=56aP_mTgDw8
->>>>>>> 6bf1868944018f0efd9efd444a6fd376a38f09c5
-
-## The problem
-
-- **About 6.5 lakh people in Bangladesh live with a visual disability.** The National Survey on Persons with Disabilities 2021 (BBS) found 2.8% of people have a disability, and visual impairment is 14.11% of them.
-- **Children are left out of school.** UNICEF reports that more than half of children with disabilities in Bangladesh are not in any formal education.
-- **Few places to learn.** The Department of Social Services runs 5 special schools for blind children and 64 integrated schools, one per district, mostly in towns.
-- **Creative learning needs more ways in.** Drawing activities often depend on vision, speech, fine motor control or a classroom helper. AakiBookie aims to offer visual, spoken, touch and vibration options so children can choose how to take part.
-
-## Our solution
-
-AakiBookie is planned as a multimodal drawing teacher:
-
-1. **Multiple ways to learn.** Visual routes, touch, optional speech, captions and vibration support different access needs.
-2. **Free core.** Fifteen guided drawing levels and freestyle stay free.
-3. **Paid courses.** Optional age-based courses cover colors, shapes, combining shapes and self-expression.
-4. **AI teacher concept.** This static demo uses scripted prompts; it does not connect to an AI service or recognize live speech.
-
-## What the mockup shows
-
-| Screen | What you can do |
-|---|---|
-| **Home** (হোম) | Three simple choices: free drawing levels, free freestyle and courses |
-| **Learn to Draw** (আঁকা শিখি) | 15 free levels; levels 1–2 use dots and levels 3–15 use continuous routes |
-| **Courses** | Paid course concepts for ages 3–10 |
-| **Lesson** (পাঠ) | Trace by touch with optional sound and vibration; switch between Navigate and Draw |
-| **Freestyle** (নিজের মতো আঁকি) | Crayons with Bangla names; Guided mode describes each stroke |
-| **Voice & Buzz** (কণ্ঠ ও কম্পন) | Listening mode, feedback mode, buzz strength, speech speed, language, help level |
-
-**Voice input is simulated.** Tap Teacher Choices to select a phrase in Bangla or English. Real AI tutoring and speech input are not connected in this static demo.
-
-**Best on:** Chrome on Android (vibration and Bangla voice) or Microsoft Edge on a laptop (Bangla voice). Desktop Chrome often has no Bangla voice; the app then speaks English and shows a notice.
+| **Live app** | https://aakibookie.vercel.app/ |
+| **Pitch deck (PDF)** | https://drive.google.com/file/d/1CG_MNd3DVhXK3IhdX3zVGGVs4Q_zefLZ/view |
+| **Video pitch** | https://www.youtube.com/watch?v=56aP_mTgDw8 |
 
 ---
 
-## Tech stack (Round 1 mockup)
+## Why we built it
 
-| Layer | Used | Why |
-|---|---|---|
-| Markup | HTML5 | One page, no build step |
-| Styling | CSS3 (custom properties, grid, flexbox) | No framework |
-| Logic | Vanilla JavaScript (ES2020) | Screen switching and tracing interaction, all in the browser |
-| Drawing | Canvas 2D API, Pointer Events | Finger and mouse tracing, dot rendering |
-| Sound | Web Audio API | Guide tone, “TII” dot sound, colour tones |
-| Vibration | Vibration API (`navigator.vibrate`) | Buzz on Android browsers |
-| Speech output | Web Speech API, `speechSynthesis` only | Reads Aaki's lines aloud with the browser's built-in voice |
-| Icons and mascot | Inline SVG | No image files |
-| Fonts | Google Fonts: Baloo Da 2, Hind Siliguri | Bangla and Latin support |
-| Hosting | GitHub Pages | Static hosting |
+- About 6.5 lakh people in Bangladesh live with a visual disability (National Survey on Persons with Disabilities 2021, BBS: 2.8% of people have a disability, and visual impairment is 14.11% of them).
+- UNICEF reports that more than half of children with disabilities in Bangladesh are not in any formal education.
+- The Department of Social Services runs 5 special schools for blind children and 64 integrated schools, mostly in towns.
+- Drawing activities usually depend on vision, speech, fine motor control or a classroom helper. AakiBookie offers visual, spoken, touch and vibration routes so children can choose how to take part.
 
-No npm packages, no frameworks, no backend, no database, no API keys, no network requests of our own.
+## Features
 
-## Round 1 rules compliance
+**For children**
+- **Guided levels.** Follow dots and lines with a finger. The app reads the finger's distance from the path and answers with graded vibration, tones and short spoken hints ("Move slightly left", "One more point"). Six levels today: horizontal, vertical and diagonal lines, a triangle, a square and a circle. Levels unlock in order.
+- **Voice commands.** Push-to-talk ("again", "next level", "how many points left", "stronger vibration", "stop"), in English with a few Bangla keywords.
+- **Freestyle drawing.** 20 named colours that are spoken aloud, six tools (pencil, brush, marker, crayon, spray, eraser), a bucket fill, up to six layers, undo/redo, save and a gallery.
+- **Time-lapse replay.** Every guided drawing and freestyle drawing can be replayed stroke by stroke and downloaded.
+- **Accessibility settings per child:** voice on/off, speech speed, vibration strength (off/low/medium/high), feedback type (sound, vibration or both), language.
 
+**For parents**
+- Account, child profiles (nickname and avatar only, no real names needed), terms and microphone consent, settings, drawing history, and a "delete all of my child's data" button, all behind a simple maths gate.
 
+**For teachers**
+- Create classes with a 6-character join code, view a roster with progress, watch students' drawings, and assign homework (a level plus an optional due date). Each teacher account has a **50-student seat limit** that is enforced in the database.
+
+**Works offline.** It is an installable PWA. Results made offline are queued on the device and synced when the connection returns. With no backend configured at all, it runs in **demo mode**, saving everything on the device.
+
+## Tech stack
+
+| Layer | Technology |
 |---|---|
+| Front end | Vanilla HTML, CSS and JavaScript (ES modules). **No framework and no build step.** |
+| Drawing | Canvas 2D and Pointer Events |
+| Feedback | Web Audio (tones), Vibration API, Web Speech API (`speechSynthesis` for speech out, `SpeechRecognition` for voice commands) |
+| Offline | Service Worker (cache-first), IndexedDB queue, `localStorage` cache |
+| Backend | [Supabase](https://supabase.com): Postgres with Row Level Security, Auth (email/password and anonymous), SQL functions, one Edge Function |
+| Hosting | Vercel (`vercel.json` redirects `/` to `/app/`); static, so GitHub Pages or Netlify also work |
+| Tests | Plain Node `assert` scripts, no test framework |
 
- Only HTML, CSS, browser JavaScript and Markdown |
-| No backend, database, API integration or AI/ML code
-| Voice “understanding” | Scripted. Every answer is pre-written; no speech recognition and no intent model |
-| Dashboard data | Hard-coded sample rows, clearly labelled “Sample data” |
-| Open-source licence (7.1) | MIT, see [`LICENSE`](LICENSE) |
-| AI tools and outside tools listed
+Third-party runtime dependency: `@supabase/supabase-js` is loaded from the jsDelivr CDN. Fonts and icons are local.
 
-Full checklist: [`docs/ROUND1_COMPLIANCE.md`](docs/ROUND1_COMPLIANCE.md).  
-Planned build-phase architecture: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+## Getting started
 
-## AI and outside tools used
+### Prerequisites
+- A modern browser. **Chrome on Android** gives the full experience, including vibration. iPhones do not support the Vibration API.
+- Node 18 or newer, only if you want to run the dev server or the tests.
 
-- **Claude (Anthropic)** helped drafting the mockup code (HTML, CSS, JavaScript) and writing this documentation. The team reviewed, tested and edited all of it.
-- **AI-assisted graphics:** the icons are SVG code drafted with Claude's help. They are labelled here as AI-assisted.
-- **Google Fonts** (Baloo Da 2, Hind Siliguri) loaded from fonts.googleapis.com, under the SIL Open Font License.
-- **Browser APIs:** Canvas 2D, Web Audio, Vibration, Pointer Events and Web Speech `speechSynthesis`. These are built into the browser; no third-party libraries are used.
+### Run it in demo mode (no backend)
 
-## Run it locally
+```bash
+git clone https://github.com/raidasalsabil/AakiBookie.git
+cd AakiBookie/app
+npm start            # serves on http://localhost:5173
+```
 
-No install needed.
+You can also open the `app/` folder in VS Code and use the **Live Server** extension. Serve it over HTTP rather than opening `index.html` as a file, because ES modules and the service worker need it.
 
-1. Download or clone this repo.
-2. Open `index.html` in Chrome or Edge, **or** in VS Code right-click `index.html` and choose **Open with Live Server**.
+### Connect your own Supabase project
+
+> ⚠️ `app/js/config.js` currently points at **the team's own Supabase project**. If you fork or clone the repo, replace those values with your own, or your test data will land in our database.
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. **Authentication → Providers:**
+   - Under Email, turn **Confirm email** off while testing.
+   - Enable **Anonymous sign-ins**, which is needed for the "child with a class code" path.
+3. In the **SQL Editor**, run these files **in this order**:
+   1. `app/supabase/schema.sql`: children, progress, drawings, consents, RLS and `record_level_result()`
+   2. `app/supabase/classes.sql`: teachers, classes, members, assignments and `join_class()`
+   3. `app/supabase/freestyle.sql`: freestyle artworks (depends on helpers in `classes.sql`)
+4. Copy **Project URL** and the **anon public** key from *Project Settings → API* into `app/js/config.js`. The anon key is designed to be public because RLS protects the data. **Never** put the `service_role` key in this file.
+5. Reload. The yellow "Demo mode" banner disappears.
+
+### Optional: server-side speech-to-text
+
+The app's voice commands use the browser's built-in speech recognition. The repo also contains a Supabase Edge Function (`app/supabase/functions/transcribe`) that sends short clips to Google Speech-to-Text with per-user rate limits. It is **not wired into the UI yet**. To deploy it, create a Google Cloud API key restricted to Speech-to-Text, deploy the function as `transcribe`, and add the secret `GOOGLE_STT_API_KEY`.
+
+### Tests
+
+```bash
+cd app
+npm test                       # guidance engine + intent matcher
+node test/paint.test.js        # bucket fill + timeline
+node test/timelapse.test.js    # time-lapse timing
+```
+
+### Deploy
+
+Deploy the repository as a static site. On Vercel, `vercel.json` sends visitors from `/` to `/app/`. HTTPS is required for the microphone and for installing the PWA. **After changing any cached file, bump `VERSION` in `app/sw.js`** so users get the update.
 
 ## Project structure
 
 ```
-aakibookie/
-├── index.html            # the app shell and all screens
-├── assets/
-│   ├── css/style.css     # design tokens and styles
-│   └── js/app.js         # navigation, tracing engine, sound, scripted voice
+AakiBookie/
+├── app/                       # The Round 2 application (PWA + Supabase)
+│   ├── index.html             # App shell
+│   ├── manifest.webmanifest   # PWA manifest
+│   ├── sw.js                  # Service worker (offline cache)
+│   ├── data/levels.json       # Lesson definitions (dot coordinates 0..1)
+│   ├── audio/manifest.json    # Optional pre-recorded voice clips (currently empty)
+│   ├── js/                    # ES modules (see docs/ARCHITECTURE.md)
+│   ├── css/styles.css
+│   ├── supabase/              # SQL schema files + Edge Function
+│   └── test/                  # Node test scripts
 ├── docs/
-│   ├── ARCHITECTURE.md   # planned system for the Dec 11–20 build
-│   └── ROUND1_COMPLIANCE.md
-├── LICENSE               # MIT
-└── README.md
+│   ├── ARCHITECTURE.md        # How the system is put together
+│   └── ROUND1_COMPLIANCE.md   # Round 1 rulebook checklist
+├── index.html, assets/        # Original Round 1 static mockup (kept for reference)
+├── vercel.json                # Redirects / to /app/
+└── LICENSE                    # MIT
 ```
+
+## Adding content
+
+- **New level:** add an entry to `app/data/levels.json` with an `id`, `title`, `intro`, `start_hint`, `explain`, `done` text, `points` (an array of `[x, y]` between 0 and 1) or a `circle` definition, plus `tolerance` and `closed`. Then bump `VERSION` in `sw.js`.
+- **New spoken line:** add it to `app/js/script.js` (guided levels) or `app/js/freestyleLines.js` (freestyle). To use a recorded clip instead of the browser voice, add the file under `app/audio/` and map its key in `audio/manifest.json`.
+- **New voice command:** add an entry to `INTENTS` in `app/js/voice.js` and handle it in `handle()` in `levelScreen.js`.
+
+## Project status and known limitations
+
+- Guided levels: **6 shipped** (the product plan is 15, plus paid age-based courses).
+- Aaki's speech is scripted and **English only**. Bangla speech output needs recorded clips, because browsers often have no Bangla voice. Voice-command matching is keyword-based, not an AI model.
+- Vibration works on Android Chrome only.
+- The terms text is a **draft** and needs review and translation into Bangla before real families use the app.
+- The paid courses are not built yet.
+
+## AI and outside tools
+
+- **Claude (Anthropic)** helped draft code and documentation. The team reviewed, tested and edited it.
+- **Google Fonts** (Baloo Da 2, Hind Siliguri) in the Round 1 mockup, under the SIL Open Font License.
+- **Supabase** (backend) and **jsDelivr** (CDN for `supabase-js`).
+- Browser APIs: Canvas 2D, Web Audio, Vibration, Pointer Events and Web Speech.
 
 ## SDG alignment
 
-**Target 4.5:** eliminate disparities in education and ensure equal access for persons with disabilities.  
-We will measure: learners onboarded, lessons completed per learner, change in tracing accuracy over time, and partner schools or NGOs using the app.
+**Target 4.5:** eliminate disparities in education and ensure equal access for persons with disabilities. We plan to measure learners onboarded, lessons completed per learner, change in tracing accuracy over time, and partner schools or NGOs using the app.
+
+## Contributing
+
+1. Fork the repo and create a branch.
+2. Keep the code dependency-free and build-free; this is deliberate so that anyone can run it by serving a folder.
+3. Run the tests before opening a pull request.
+4. Treat accessibility as a requirement: every control needs a text label, and every spoken or buzzed cue should have a visible or text equivalent.
 
 ## Licence
 
-MIT © 2026 `[Britto]`. See [`LICENSE`](LICENSE).
+MIT © 2026 Britto. See [`LICENSE`](LICENSE).
