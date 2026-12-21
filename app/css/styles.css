@@ -260,3 +260,9 @@ canvas.draw.await-tap{outline:5px dashed var(--pink);outline-offset:-5px;cursor:
 .avatar .sticker{width:1.3em;height:1.3em}
 .btn .sticker,.chip .sticker,.freestyle-btn .sticker{margin-right:.15em}
 .path-hero h1 .sticker{margin-right:.08em}
+/* Consistent navigation on every screen with a Back action. */
+.app-back{position:fixed;z-index:100;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 12px);min-height:44px;padding:6px 14px;border:2px solid var(--navy);border-radius:16px;background:var(--card);color:var(--navy);font:inherit;font-size:16px;font-weight:700;box-shadow:0 3px 0 var(--navy);cursor:pointer;touch-action:manipulation}
+.app-back:active{transform:translateY(2px);box-shadow:0 1px 0 var(--navy)}
+.app-back:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+.has-app-back #app{padding-top:76px}
+.has-app-back #corner-loader{left:auto;right:calc(env(safe-area-inset-right,0px) + 10px)}

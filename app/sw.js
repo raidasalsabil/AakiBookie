@@ -1,5 +1,5 @@
 // Service worker: makes the app load offline. Bump VERSION whenever you change files in CORE.
-const VERSION = 'aaki-v24';
+const VERSION = 'aaki-v25';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
   'js/main.js', 'js/stickers.js', 'js/artStore.js', 'js/ui.js', 'js/state.js', 'js/config.js', 'js/api.js', 'js/audio.js', 'js/voice.js',

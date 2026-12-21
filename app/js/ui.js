@@ -24,6 +24,18 @@ export function mount(...nodes) {
   document.body.classList.remove('splash');            // back to the normal cream background
   const app = document.getElementById('app');
   app.replaceChildren(...nodes);
+  // Reuse the screen's own Back handler, including its save and cleanup logic.
+  const back = app.querySelector('[data-app-back]');
+  document.body.classList.toggle('has-app-back', !!back);
+  if (back) {
+    const holder = back.parentElement;
+    const originalLabel = back.getAttribute('aria-label') || back.textContent.trim();
+    back.className = 'app-back';
+    back.setAttribute('aria-label', originalLabel || 'Back');
+    back.replaceChildren(document.createTextNode('← Back'));
+    app.prepend(back);
+    if (holder?.classList.contains('row') && !holder.childElementCount && !holder.textContent.trim()) holder.remove();
+  }
   const h1 = app.querySelector('h1');
   if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }   // screen readers read the new title
   window.scrollTo(0, 0);
@@ -35,8 +47,10 @@ export function announce(msg) {
   setTimeout(() => { a.textContent = msg; }, 50);
 }
 
-export const bigButton = (label, onClick, cls = '') =>
-  h('button', { class: 'btn ' + cls, type: 'button', onClick }, label);
+export function bigButton(label, onClick, cls = '') {
+  const isBack = typeof label === 'string' && /^[^\p{L}\p{N}]*(?:Back\b|All levels\b|All classes\b|Home\b)/u.test(label);
+  return h('button', { class: 'btn ' + cls, type: 'button', onClick, 'data-app-back': isBack }, label);
+}
 
 // ---- loading states --------------------------------------------------------------------------
 // The animated AakiBookie logo (looping WebP). `small` = the lighter 160px version for the corner chip.

@@ -125,7 +125,7 @@ async function finishAuth() {
 }
 
 // ---- child profile + settings -----------------------------------------------------------------------------------
-function profileScreen() {
+function profileScreen(onBack = who) {
   let avatar = 'star';
   const name = h('input', { id: 'nick', type: 'text', maxlength: 30, autocomplete: 'off' });
   const picks = AVATARS.map(([id, emoji]) => {
@@ -149,9 +149,9 @@ function profileScreen() {
           state.children = [...state.children, child];
           selectChild(child);
         },
-        onBack: profileScreen,
+        onBack: () => profileScreen(onBack),
       });
-    }, 'primary')));
+    }, 'primary'), back(() => onBack())));
   say('profilePrompt');
 }
 
@@ -184,7 +184,7 @@ function chooseChild() {
   if (state.children.length === 1) return selectChild(state.children[0]);
   mount(h('div', { class: 'center' }, aaki(), h('h1', {}, "Who's drawing?"),
     state.children.map((c) => bigButton(`${avatarEmoji(c.avatar)} ${c.nickname}`, () => selectChild(c), 'primary')),
-    bigButton('＋ Add a child', profileScreen, 'ghost')));
+    bigButton('＋ Add a child', () => profileScreen(chooseChild), 'ghost'), back(who)));
 }
 
 async function selectChild(child) {
@@ -289,6 +289,7 @@ function levelSelect() {
     onClick: () => coursePage({ onExit: levelSelect }),
   }, h('span', { class: 'fs-ico' }, '📚'), h('span', {}, h('strong', {}, 'Courses'), h('small', {}, 'Picture Adventures')));
   mount(h('div', { class: 'page' },
+    back(who),
     h('div', { class: 'toprow' }, freestyleBtn, coursesBtn),
     h('header', { class: 'path-hero' }, logo(),
       h('div', {}, h('h1', {}, avatarEmoji(state.child.avatar) + ' Hi ' + state.child.nickname + '!'),
@@ -330,7 +331,7 @@ function parentMenu() {
       announce('Drawing history cleared');
     }, 'Clearing…'), 'danger'),
     isConfigured ? bigButton('🏫 Join a class', joinClassScreen) : null,
-    bigButton('🔄 Switch child', () => { state.children.length > 1 ? chooseChild() : profileScreen(); }),
+    bigButton('🔄 Switch child', () => { state.children.length > 1 ? chooseChild() : profileScreen(parentMenu); }),
     bigButton(`🗑 Delete ${c.nickname}'s data`, busyClick(async () => {
       if (!confirm(`Delete ${c.nickname} and all progress and drawings? This cannot be undone.`)) return;
       await api.deleteChild(c.id);

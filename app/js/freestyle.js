@@ -217,7 +217,7 @@ export function freestyleScreen({ session, onExit }) {
   // ---- layout -----------------------------------------------------------------------------------------------------------------
   mount(h('div', { class: 'fs' },
     h('div', { class: 'fs-bar' },
-      h('button', { class: 'btn small', type: 'button', 'aria-label': 'Back to levels', onClick: exit }, '← Back'),
+      h('button', { class: 'btn small', type: 'button', 'aria-label': 'Back to levels', 'data-app-back': true, onClick: exit }, '← Back'),
       undoBtn, redoBtn,
       h('button', { class: 'btn small primary', type: 'button', onClick: () => saveDraft(true) }, '💾 Save')),
     h('div', { class: 'canvas-wrap' }, canvas),

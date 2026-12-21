@@ -262,7 +262,7 @@ export function studioScreen({ scenario, meta, session, onExit }) {
   // ---------- layout ----------
   mount(h('div', { class: 'studio' },
     h('div', { class: 'fs-bar' },
-      h('button', { class: 'btn small', type: 'button', 'aria-label': 'Back to the course', onClick: busyClick(finishExit, 'Saving…') }, '← Course'),
+      h('button', { class: 'btn small', type: 'button', 'aria-label': 'Back to the course', 'data-app-back': true, onClick: busyClick(finishExit, 'Saving…') }, '← Course'),
       undoBtn, redoBtn,
       h('button', { class: 'btn small primary', type: 'button', onClick: busyClick(async () => { try { await doSave(false); host.say('Saved! Your picture is safe.', { major: true }); } catch { /* shown */ } }, 'Saving…') }, '💾 Save')),
     h('div', { class: 'canvas-wrap' }, canvas),

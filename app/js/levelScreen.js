@@ -282,6 +282,7 @@ export function levelScreen({ level, onExit, onNext }) {
   // ---- layout ------------------------------------------------------------------
   mount(
     h('div', { class: 'level' },
+      bigButton('Back to levels', () => leave(onExit, 'goHome'), 'ghost'),
       h('h1', {}, level.title),
       h('div', { class: 'row' }, modeBtn, curtainBtn),
       h('div', { class: 'canvas-wrap' }, canvas),
