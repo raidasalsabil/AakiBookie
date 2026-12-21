@@ -38,10 +38,36 @@ function mergeProgress(local, remoteRows) {
 
 // ---- Supabase implementation ----------------------------------------------------------
 let sbPromise = null;
+
+// Bound both module loading and network calls so a blocked CDN or API cannot lock the UI.
+export function connectionTimeout(task, ms = 12000) {
+  let timer;
+  return Promise.race([task, new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Connection timed out. Check your internet connection and try again.')), ms);
+  })]).finally(() => clearTimeout(timer));
+}
+
+async function timedFetch(input, init = {}) {
+  const controller = new AbortController();
+  const signal = init.signal || (input instanceof Request ? input.signal : null);
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  else signal?.addEventListener('abort', abort, { once: true });
+  const timer = setTimeout(abort, 12000);
+  try { return await fetch(input, { ...init, signal: controller.signal }); }
+  finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+}
+
 export function sb() {
   if (!sbPromise) {
-    sbPromise = import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').then(({ createClient }) =>
-      createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } }));
+    sbPromise = connectionTimeout(import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm'), 10000)
+      .then(({ createClient }) => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: timedFetch },
+      }))
+      .catch(() => {
+        sbPromise = null;
+        throw new Error('Could not load the sign-in service. Check your connection to cdn.jsdelivr.net and refresh the page.');
+      });
   }
   return sbPromise;
 }
@@ -49,29 +75,32 @@ export const must = ({ data, error }) => { if (error) throw error; return data; 
 
 const supabaseApi = {
   async getUser() {
-    const { data } = await (await sb()).auth.getSession();
+    const { data, error } = await connectionTimeout((await sb()).auth.getSession());
+    if (error) throw error;
     return data.session?.user ?? null;
   },
   async signUp(email, password) {
     const c = await sb();
-    const { data, error } = await c.auth.signUp({ email, password });
+    const { data, error } = await connectionTimeout(c.auth.signUp({ email, password }));
     if (error) throw error;
     if (!data.session) throw Object.assign(new Error('Check your email to confirm your account, then sign in.'), { code: 'confirm_email' });
+    return data.user;
   },
   async signIn(email, password) {
-    const { error } = await (await sb()).auth.signInWithPassword({ email, password });
+    const { data, error } = await connectionTimeout((await sb()).auth.signInWithPassword({ email, password }));
     if (error) throw error;
+    return data.user;
   },
   async signOut() { await (await sb()).auth.signOut(); },
   async recordConsent(consent) {
     if (!consent) return;
     const c = await sb();
-    must(await c.from('consents').insert({ terms_version: consent.terms || TERMS_VERSION, mic_consent: !!consent.mic }));
+    must(await connectionTimeout(c.from('consents').insert({ terms_version: consent.terms || TERMS_VERSION, mic_consent: !!consent.mic })));
   },
   async listChildren() {
     try {
       const c = await sb();
-      const rows = must(await c.from('children').select('*').order('created_at'));
+      const rows = must(await connectionTimeout(c.from('children').select('*').order('created_at')));
       lsSet('aaki.cache.children', rows);
       return rows;
     } catch (e) {
@@ -184,12 +213,18 @@ export async function pushCourseArtwork(p) {
   }));
 }
 
+function syncDeadline(task, ms = 8000) {
+  let timer;
+  return Promise.race([task, new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Sync timed out.')), ms);
+  })]).finally(() => clearTimeout(timer));
+}
 export async function syncQueue() {
   if (!isConfigured || !navigator.onLine) return 0;
   if (!(await allQueued().catch(() => [])).length) return 0;
   return withCorner('Syncing…', () => drain(async (item) => {
-    if (item.type === 'result') await impl.pushResult(item.payload);
-    else if (item.type === 'artwork') await pushArtwork(item.payload);
-    else if (item.type === 'courseArtwork') await pushCourseArtwork(item.payload);
+    if (item.type === 'result') await syncDeadline(impl.pushResult(item.payload));
+    else if (item.type === 'artwork') await syncDeadline(pushArtwork(item.payload));
+    else if (item.type === 'courseArtwork') await syncDeadline(pushCourseArtwork(item.payload));
   }));
 }

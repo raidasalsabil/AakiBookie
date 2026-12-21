@@ -46,7 +46,7 @@ export function freestyleScreen({ session, onExit }) {
   // ---- canvas ---------------------------------------------------------------------------------------
   const canvas = h('canvas', { class: 'draw', role: 'img', 'aria-label': 'Drawing canvas. Draw with your finger.' });
   const ctx = canvas.getContext('2d');
-  let raf = 0, stroking = false;
+  let raf = 0, stroking = false, revision = 0;
   const draw = () => { raf = 0; eng.render(ctx, canvas.width, canvas.height); };
   const scheduleDraw = () => { if (!raf) raf = requestAnimationFrame(draw); };
   function resize() {
@@ -58,7 +58,7 @@ export function freestyleScreen({ session, onExit }) {
     const r = canvas.getBoundingClientRect();
     return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
   };
-  function commit(op) { s.ops.push(op); s.redo.length = 0; s.dirty = true; refresh(); }
+  function commit(op) { s.ops.push(op); s.redo.length = 0; s.dirty = true; revision++; refresh(); }
 
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
@@ -126,11 +126,11 @@ export function freestyleScreen({ session, onExit }) {
   }
   function undo() {
     if (!s.ops.length) return say('nothingToUndo');
-    s.redo.push(s.ops.pop()); eng.rebuild(s.ops); s.dirty = true; afterChange(); say('undo');
+    s.redo.push(s.ops.pop()); eng.rebuild(s.ops); s.dirty = true; revision++; afterChange(); say('undo');
   }
   function redo() {
     if (!s.redo.length) return say('nothingToRedo');
-    const op = s.redo.pop(); s.ops.push(op); eng.applyOp(op); s.dirty = true; afterChange(); say('redo');
+    const op = s.redo.pop(); s.ops.push(op); eng.applyOp(op); s.dirty = true; revision++; afterChange(); say('redo');
   }
 
   // ---- layers ---------------------------------------------------------------------------------------------
@@ -166,23 +166,37 @@ export function freestyleScreen({ session, onExit }) {
 
   // ---- saving, leaving, new page ----------------------------------------------------------------------------------
   const status = h('p', { class: 'msg', role: 'alert', 'aria-live': 'polite' }, '');
-  async function doSave(announce) {
-    status.textContent = '';
-    try {
-      const res = await withCorner('Saving…', () => artApi.save({
-        id: s.artId, childId: state.child.id, title: s.title,
-        doc: { v: 1, size: eng.size, ops: s.ops }, thumb: eng.thumbnail(), durationMs: lastT(s.ops),
-      }));
-      s.dirty = false;
-      if (announce) say(res.queued ? 'savedOffline' : 'saved');
-      return true;
-    } catch (e) { status.textContent = friendly(e); if (announce) say('saveFailed'); return false; }
+  function saveDraft(force = false) {
+    if (!force && !s.dirty) return;
+    const version = revision;
+    let thumb = null;
+    try { thumb = eng.thumbnail(); } catch {}
+    const draft = {
+      id: s.artId, childId: state.child.id, title: s.title,
+      doc: { v: 1, size: eng.size, ops: s.ops.slice() }, thumb, durationMs: lastT(s.ops),
+    };
+    const durable = artApi.stage(draft);
+    if (durable) s.dirty = false;
+    void artApi.save(draft).then(() => {
+      if (revision === version) s.dirty = false;
+      if (force && status.isConnected && !durable) status.textContent = 'Saved on this device. Sync pending.';
+    }).catch(() => {
+      if (!durable) {
+        const warning = document.createElement('p');
+        warning.className = 'msg'; warning.setAttribute('role', 'alert');
+        warning.textContent = 'Your drawing is kept in this tab. Device storage is unavailable.';
+        if (status.isConnected) status.replaceChildren(warning);
+        else document.getElementById('app')?.prepend(warning);
+      }
+    });
+    if (force) {
+      status.textContent = durable ? 'Saved on this device. Sync runs in the background.' : 'Saving to this device…';
+      if (durable) say('savedOffline');
+    }
   }
-  const autosave = async () => { if (s.dirty && s.ops.length) await doSave(false); };
-
-  async function exit() { stopSpeaking(); await autosave(); onExit(); }
-  async function newPage() {
-    await autosave();
+  function exit() { stopSpeaking(); saveDraft(); onExit(); }
+  function newPage() {
+    saveDraft();
     const fresh = newSession(); fresh.tool = s.tool; fresh.color = s.color; fresh.sizeIdx = s.sizeIdx; fresh.welcomed = true;
     freestyleScreen({ session: fresh, onExit }); say('newPage');
   }
@@ -195,17 +209,17 @@ export function freestyleScreen({ session, onExit }) {
       onContinue: () => freestyleScreen({ session: s, onExit }),
     });
   }
-  async function gallery() {
-    await autosave();
+  function gallery() {
+    saveDraft();
     galleryScreen({ onBack: () => freestyleScreen({ session: s, onExit }), onExit });
   }
 
   // ---- layout -----------------------------------------------------------------------------------------------------------------
   mount(h('div', { class: 'fs' },
     h('div', { class: 'fs-bar' },
-      h('button', { class: 'btn small', type: 'button', 'aria-label': 'Back to levels', onClick: busyClick(exit, 'Saving…') }, '← Back'),
+      h('button', { class: 'btn small', type: 'button', 'aria-label': 'Back to levels', onClick: exit }, '← Back'),
       undoBtn, redoBtn,
-      h('button', { class: 'btn small primary', type: 'button', onClick: busyClick(() => doSave(true), 'Saving…') }, '💾 Save')),
+      h('button', { class: 'btn small primary', type: 'button', onClick: () => saveDraft(true) }, '💾 Save')),
     h('div', { class: 'canvas-wrap' }, canvas),
     status,
     h('div', { class: 'fs-tools', role: 'toolbar', 'aria-label': 'Tools' }, ...toolBtns),
@@ -216,8 +230,8 @@ export function freestyleScreen({ session, onExit }) {
         s.panelOpen = !s.panelOpen; layersEl.hidden = !s.panelOpen; e.currentTarget.setAttribute('aria-expanded', String(s.panelOpen));
       } }, '🗂 Layers'),
       h('button', { class: 'btn small', type: 'button', onClick: watch }, '▶ Time-lapse'),
-      h('button', { class: 'btn small', type: 'button', onClick: busyClick(gallery, 'Saving…') }, '🖼 My art'),
-      h('button', { class: 'btn small', type: 'button', onClick: busyClick(newPage, 'Saving…') }, '📄 New')),
+      h('button', { class: 'btn small', type: 'button', onClick: gallery }, '🖼 My art'),
+      h('button', { class: 'btn small', type: 'button', onClick: newPage }, '📄 New')),
     layersEl));
   renderLayers(); refresh();
   requestAnimationFrame(() => { resize(); });

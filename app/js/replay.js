@@ -1,3 +1,4 @@
+import { setIllustratedText } from './stickers.js';
 // Time-lapse player + the "My drawings" list.
 import { progressScreen } from './progressScreen.js';
 import { h, mount, bigButton, aaki, loadingScreen } from './ui.js';
@@ -21,7 +22,7 @@ export function replayScreen({ title, level, strokes, onBack, filename = 'aakibo
   const rateLbl = h('p', { class: 'status' }, '');
   const playBtn = h('button', { class: 'btn primary', type: 'button', onClick: toggle }, '');
 
-  const label = () => { rateLbl.textContent = `Speed ${rate < 10 ? rate.toFixed(1) : Math.round(rate)}×`; playBtn.textContent = playing ? '⏸ Pause' : (pos >= tl.duration ? '↻ Watch again' : '▶ Play'); };
+  const label = () => { rateLbl.textContent = `Speed ${rate < 10 ? rate.toFixed(1) : Math.round(rate)}×`; setIllustratedText(playBtn, playing ? '⏸ Pause' : (pos >= tl.duration ? '↻ Watch again' : '▶ Play')); };
   const render = () => drawFrame(ctx, canvas.width, canvas.height, tl, pos, level);
   function resize() {
     const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;

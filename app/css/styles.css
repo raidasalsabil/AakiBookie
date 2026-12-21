@@ -206,3 +206,57 @@ canvas.draw.await-tap{outline:5px dashed var(--pink);outline-offset:-5px;cursor:
 .aaki .logo, .center .aaki .logo{width:100%}
 .level-groups,.level-group{display:grid;gap:12px}
 .level-group h2{margin:10px 0 0}
+
+/* Drawing level path */
+.path-hero{display:flex;align-items:center;gap:clamp(12px,4vw,28px);padding:14px 18px;background:var(--p-yellow);border:3px solid var(--navy);border-radius:24px;box-shadow:0 5px 0 var(--navy)}
+.path-hero .logo{width:clamp(76px,23vw,140px);flex:none}
+.path-hero h1{margin:0 0 4px;overflow-wrap:anywhere}
+.path-hero p{margin:0 0 6px;font-weight:700}
+.path-count{display:inline-block;background:var(--yellow);border:2px solid var(--navy);border-radius:999px;padding:3px 10px;font-size:14px;font-weight:700}
+.learning-path{width:min(100%,520px);margin:12px auto 20px;padding:8px 0 16px}
+.path-step{position:relative;height:108px;--node-size:64px}
+.path-link{position:absolute;top:50%;left:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.path-link path{fill:none;stroke:#E7D9BD;stroke-width:10;stroke-linecap:round;stroke-dasharray:2 14}
+.path-node{position:absolute;z-index:1;left:var(--node-x);top:50%;transform:translate(-50%,-50%);width:var(--node-size);height:var(--node-size);border:3px solid var(--navy);border-radius:50%;display:grid;place-items:center;background:var(--yellow);color:var(--navy);box-shadow:0 6px 0 var(--navy),inset 0 4px 0 #ffffff66;cursor:pointer;touch-action:manipulation}
+.path-node.done{background:#83d99a}
+.path-node.locked{background:#e6dfeb;color:#665a74;border-color:#83768f;box-shadow:0 5px 0 #83768f,inset 0 4px 0 #ffffff66;cursor:not-allowed}
+.path-node:not(:disabled):active{transform:translate(-50%,calc(-50% + 4px));box-shadow:0 2px 0 var(--navy)}
+.path-node:focus-visible{outline:4px solid var(--blue);outline-offset:5px}
+.path-icon{display:grid;place-items:center;width:30px;height:30px}
+.path-icon svg{width:100%;height:100%}
+.path-label{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;line-height:1.2;max-width:190px}
+.label-right .path-label{left:calc(var(--node-x) + var(--node-size)/2 + 10px);right:4px}
+.label-left .path-label{right:calc(100% - var(--node-x) + var(--node-size)/2 + 10px);left:4px;text-align:right;margin-left:auto}
+.path-label small{font-size:13px;font-weight:700;color:var(--body)}
+.path-label strong{font-size:clamp(15px,3.7vw,20px);overflow-wrap:anywhere}
+@media(max-width:380px){
+  .path-step{--node-size:52px;height:96px}
+  .path-icon{width:25px;height:25px}
+  .label-right .path-label{left:calc(var(--node-x) + var(--node-size)/2 + 6px)}
+  .label-left .path-label{right:calc(100% - var(--node-x) + var(--node-size)/2 + 6px)}
+  .path-label small{font-size:11px}
+}
+/* Small animated drawings beside the level names */
+.path-label{max-width:245px;flex-direction:row;align-items:center;gap:clamp(5px,1.5vw,12px)}
+.path-label-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.label-left .path-label{flex-direction:row-reverse}
+.level-preview{display:block;flex:0 0 auto;width:clamp(38px,10vw,72px);height:auto;overflow:visible}
+.level-preview path{fill:none;stroke:var(--navy);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.level-preview .preview-guide{opacity:.14}
+.level-preview .preview-ink{stroke-dasharray:1;stroke-dashoffset:0;animation:draw-level-preview 3.2s ease-in-out infinite}
+@keyframes draw-level-preview{
+  0%,5%{stroke-dashoffset:1;opacity:0}
+  8%{opacity:1}
+  65%,85%{stroke-dashoffset:0;opacity:1}
+  100%{stroke-dashoffset:0;opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .level-preview .preview-ink{animation:none;stroke-dashoffset:0}
+}
+/* Illustrated stickers used throughout the interface */
+.sticker{display:inline-flex;width:1.45em;height:1.45em;flex:none;vertical-align:middle;align-items:center;justify-content:center;line-height:1}
+.sticker svg{display:block;width:100%;height:100%;overflow:visible}
+.fs-ico .sticker,.ico .sticker,.scn-e .sticker,.big-emoji .sticker,.ce .sticker{width:1.35em;height:1.35em}
+.avatar .sticker{width:1.3em;height:1.3em}
+.btn .sticker,.chip .sticker,.freestyle-btn .sticker{margin-right:.15em}
+.path-hero h1 .sticker{margin-right:.08em}

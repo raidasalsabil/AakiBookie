@@ -1,3 +1,4 @@
+import { appendIllustratedText } from './stickers.js';
 // Tiny DOM helpers (no framework).
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -9,7 +10,12 @@ export function h(tag, props = {}, ...kids) {
   }
   for (const kid of kids.flat(Infinity)) {
     if (kid == null || kid === false) continue;
-    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    if (kid.nodeType) el.append(kid);
+    else appendIllustratedText(el, String(kid));
+  }
+  if (tag === 'button' && !el.hasAttribute('aria-label') && !el.textContent.trim()) {
+    const icon = el.querySelector('.sticker');
+    if (icon) el.setAttribute('aria-label', icon.dataset.icon);
   }
   return el;
 }
@@ -70,7 +76,7 @@ function cornerEl() {
     el = h('div', { id: 'corner-loader', role: 'status', 'aria-live': 'polite' }, logo({ small: true }), h('span', { class: 'lbl' }, ''));
     document.body.append(el);
   }
-  return el;
+return el;
 }
 export function cornerStart(label = 'Loading…') {
   cCount++;
@@ -90,20 +96,20 @@ export function cornerEnd() {
   cHideT = setTimeout(() => { if (cCount === 0) el.classList.remove('on'); }, wait);
 }
 export async function withCorner(label, fn) {
-  cornerStart(label);
+  try { cornerStart(label); } catch (error) { console.warn('Loading indicator failed', error); }
   try { return await fn(); } finally { cornerEnd(); }
 }
 
 // Disables a button and shows a label while an async action runs (stops double taps). Also shows the corner logo.
 export async function withBusy(btn, fn, label = 'Please wait…') {
   if (!btn || btn.disabled) return;
-  const old = btn.textContent;
+  const old = Array.from(btn.childNodes);
   btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = label;
-  cornerStart(label);
+  try { cornerStart(label); } catch (error) { console.warn('Loading indicator failed', error); }
   try { return await fn(); }
   finally {
-    cornerEnd();
-    if (btn.isConnected) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = old; }
+    try { cornerEnd(); } catch (error) { console.warn('Loading indicator failed', error); }
+    if (btn.isConnected) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.replaceChildren(...old); }
   }
 }
 export const busyClick = (fn, label) => (ev) => withBusy(ev.currentTarget, () => fn(ev), label);
