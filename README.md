@@ -119,9 +119,10 @@ AakiBookie/
 │   ├── supabase/              # SQL schema files + Edge Function
 │   └── test/                  # Node test scripts
 ├── docs/
-│   ├── ARCHITECTURE.md        # How the system is put together
+│   ├── ARCHITECTURE.md        # Round 1 system architecture
 │   └── ROUND1_COMPLIANCE.md   # Round 1 rulebook checklist
 ├── index.html, assets/        # Original Round 1 static mockup (kept for reference)
+├── ARCHITECTURE.md            # How the system is put together
 ├── vercel.json                # Redirects / to /app/
 └── LICENSE                    # MIT
 ```
