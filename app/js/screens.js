@@ -21,7 +21,7 @@ const back = (fn) => bigButton('← Back', fn, 'ghost');
 const field = (label, id, input) => h('div', { class: 'field' }, h('label', { for: id }, label), input);
 
 // ---- entry point (called after "Tap to begin") --------------------------------------------------
-export async function start() {
+export async function start({ welcomed = false } = {}) {
   try {
     const user = await api.getUser();
     if (user) {
@@ -31,13 +31,22 @@ export async function start() {
       if (state.children.length) return chooseChild();          // returning user: skip greeting + terms
     }
   } catch (e) { console.warn('start check failed', e); }
-  greeting();
+  if (welcomed) who(); else greeting();
+}
+
+export function welcomeScreen(onBegin) {
+  const begin = h('button', {
+    class: 'landing-stage', type: 'button', 'aria-label': 'Tap Aaki to begin', onClick: onBegin,
+  },
+    h('span', { class: 'landing-bubble', 'aria-hidden': 'true' },
+      h('span', {}, "Hi, I'm Aaki!"), h('strong', {}, "LET'S DRAW TOGETHER!")),
+    logo(),
+    h('span', { class: 'landing-hint', 'aria-hidden': 'true' }, 'Tap to begin'));
+  mount(h('div', { class: 'landing' }, begin));
 }
 
 function greeting() {
-  mount(h('div', { class: 'center' }, aaki(), h('h1', {}, "Hi, I'm Aaki!"),
-    h('p', {}, 'I help you draw with your ears and your fingers.'),
-    bigButton('Next', who, 'primary')));
+  welcomeScreen(who);
   say('greet');
 }
 

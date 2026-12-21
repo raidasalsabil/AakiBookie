@@ -4,16 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>AakiBookie</title>
-  <meta name="theme-color" content="#FFD43B">
+  <meta name="theme-color" content="#DFCCBD">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preload" as="image" href="assets/logo-loop.webp">
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body class="splash">
+<body>
   <div id="banner" hidden></div>
-  <main id="app"><div class="center loading"><picture class="logo" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="assets/logo-still.webp"><img src="assets/logo-loop.webp" alt="" draggable="false"></picture><h1>Loading…</h1><div class="dots" aria-hidden="true"><span></span><span></span><span></span></div></div></main>
+  <main id="app">
+    <div class="landing">
+      <div class="landing-stage" aria-label="Aaki is loading">
+        <span class="landing-bubble" aria-hidden="true"><span>Hi, I'm Aaki!</span><strong>LET'S DRAW TOGETHER!</strong></span>
+        <picture class="logo" aria-hidden="true"><source media="(prefers-reduced-motion: reduce)" srcset="assets/logo-still.webp"><img src="assets/logo-loop.webp" alt="" draggable="false"></picture>
+        <span class="landing-hint" role="status">Loading…</span>
+      </div>
+    </div>
+  </main>
   <div id="announcer" class="sr-only" aria-live="polite"></div>
   <script type="module" src="js/main.js"></script>
 </body>

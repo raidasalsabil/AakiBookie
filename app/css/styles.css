@@ -266,3 +266,19 @@ canvas.draw.await-tap{outline:5px dashed var(--pink);outline-offset:-5px;cursor:
 .app-back:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
 .has-app-back #app{padding-top:76px}
 .has-app-back #corner-loader{left:auto;right:calc(env(safe-area-inset-right,0px) + 10px)}
+/* Welcome screen */
+body:has(.landing){background:#DFCCBD}
+.landing{min-height:calc(100svh - 60px);display:grid;place-items:center;overflow:visible}
+.landing-stage{position:relative;display:flex;flex-direction:column;align-items:center;width:min(66vw,380px);margin:48px 0 0;padding:0;border:0;background:none;color:var(--navy);font:inherit;cursor:pointer;touch-action:manipulation}
+.landing-stage .logo{width:100%;display:block}
+.landing-stage .logo img{width:100%;height:auto;display:block}
+.landing-bubble{position:absolute;bottom:calc(100% + 8px);right:-12%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:12px 14px;background:#fffdf8;border:2px solid #443440;border-radius:22px;box-shadow:0 2px 0 #443440;color:#302632;text-align:left;white-space:nowrap;font-size:clamp(13px,2.8vw,17px);line-height:1.25}
+.landing-bubble strong{font-weight:700;font-size:.9em}
+.landing-bubble::after{content:"";position:absolute;bottom:-8px;left:18px;width:13px;height:13px;background:#fffdf8;border-right:2px solid #443440;border-bottom:2px solid #443440;transform:skew(-18deg) rotate(45deg)}
+.landing-hint{margin-top:12px;font-size:15px;font-weight:700;color:#594637}
+button.landing-stage:focus-visible{outline:3px solid var(--navy);outline-offset:12px;border-radius:24px}
+@media(max-height:500px){
+  .landing-stage{width:min(40vh,240px);margin-top:48px}
+  .landing-bubble{padding:7px 10px;font-size:13px}
+  .landing-hint{margin-top:4px}
+}
